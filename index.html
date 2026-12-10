@@ -55,7 +55,11 @@ button:focus-visible{outline:3px solid var(--mana);outline-offset:2px}
 .skopt.on{border:2px solid var(--mana);box-shadow:0 0 0 3px #3d7fe033}
 .skprev{display:grid;place-items:center;width:56px;height:56px;border-radius:9px;background:linear-gradient(#7d6a4f,#5e4f3a)}
 .skprev svg{width:54px;height:54px}
+.skprev{position:relative}.artprev{display:block}
 .pc.sv{display:block;width:92%;aspect-ratio:1;font-size:0}
+.pc.art{display:block;position:relative;width:96%;aspect-ratio:1;font-size:0}
+.pc.art .img,.artprev{position:absolute;inset:0;background-repeat:no-repeat;background-size:266.667%;background-position:50% 49.7%;filter:drop-shadow(0 3px 3px #000a)}
+.pc.art .ring{position:absolute;left:24%;right:24%;bottom:1%;height:9%;border:3px solid;border-radius:50%}
 .pc.sv svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 3px #0009);overflow:visible}
 .sk-light{color:#fffaf0!important;text-shadow:0 0 1px #6b5413,0 0 8px #ffd76a,0 2px 3px #0008!important}
 .sk-void{color:#2a2142!important;text-shadow:0 0 1px #d6b8ff,0 0 9px #8a4dff,0 2px 3px #0008!important}
@@ -516,7 +520,7 @@ document.onkeydown=e=>{if(phase!='game')return;if('qQйЙ'.includes(e.key))toggl
 $('undo').onclick=()=>{if(busy||!H.length)return;const h=H.pop();S=h.S;logs=h.logs;sel=-1;mode='m';render();if(vsAI&&S.turn=='b')setTimeout(ai,300)};
 $('new').onclick=()=>{busy=false;newDraft()};
 /* ---------- skins ---------- */
-const SKINS={classic:{n:'Классика'},light:{n:'Сияние'},void:{n:'Бездна'},fire:{n:'Пламя'},nature:{n:'Природа'},ice:{n:'Лёд'},cosmos:{n:'Пустота'}};
+const SKINS={classic:{n:'Классика'},'a-radiant':{n:'Сияние · арт'},'a-void':{n:'Бездна · арт'},'a-fire':{n:'Пламя · арт'},'a-nature':{n:'Природа · арт'},'a-ice':{n:'Лёд · арт'},light:{n:'Сияние'},void:{n:'Бездна'},fire:{n:'Пламя'},nature:{n:'Природа'},ice:{n:'Лёд'},cosmos:{n:'Пустота'}};
 const BASE='M22 88 Q22 78 30 75 L70 75 Q78 78 78 88 Q50 95 22 88Z',BODY='M33 75 C35 63 40 55 42 49 L58 49 C60 55 65 63 67 75Z';
 const leaf=(x,y,r,s,c='#6cc04a')=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M0 0 C4 -6 12 -6 16 0 C12 6 4 6 0 0Z" fill="${c}" stroke="#2f7a24" stroke-width="1"/><path d="M1 0 H14" stroke="#2f7a24" stroke-width=".8"/></g>`;
 const SPRITE=`<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><defs>
@@ -667,12 +671,14 @@ ${['light','void','fire','nature','ice','cosmos'].map(k=>'nbrqk'.split('').map(t
 </defs></svg>`;
 document.body.insertAdjacentHTML('afterbegin',GEN);
 
-let SK={w:'light',b:'void'};try{const v=JSON.parse(localStorage.getItem('chess-skins')||'null');if(v&&SKINS[v.w]&&SKINS[v.b])SK=v}catch(e){}
+let SK={w:'a-radiant',b:'a-void'};try{const v=JSON.parse(localStorage.getItem('chess-skins')||'null');if(v&&SKINS[v.w]&&SKINS[v.b])SK=v}catch(e){}
 const TEAMC={w:'#3e9b4f',b:'#c4392b'};
+const PNAME={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
 function pieceHtml(p){const s=SK[p.c];
+ if(s.startsWith('a-'))return`<span class="pc art ${p.c} ${p.st}"><i class="ring" style="border-color:${TEAMC[p.c]}"></i><i class="img" style="background-image:url(art/${PNAME[p.t]}_${s.slice(2)}.png)"></i></span>`;
  if(s!='classic')return`<span class="pc sv ${p.c} ${p.st}"><svg viewBox="0 0 100 100"><ellipse cx="50" cy="91" rx="27" ry="5" fill="none" stroke="${TEAMC[p.c]}" stroke-width="3"/><use href="#sk-${s}-${p.t}"/></svg></span>`;
  return`<span class="pc ${p.c} ${p.st} ${s!='classic'?'sk-'+s:''}">${GL[p.t]}︎</span>`}
-function renderSkins(){$('skp').innerHTML=['w','b'].map(c=>`<div class="skrow"><b>${SIDE[c]}</b><div class="skopts">${Object.keys(SKINS).map(k=>`<button class="skopt ${SK[c]==k?'on':''}" data-c="${c}" data-k="${k}" aria-pressed="${SK[c]==k}"><span class="skprev">${k=='classic'?`<span class="pc ${c}" style="font-size:40px">${GL.n}︎</span>`:`<svg viewBox="0 0 100 100"><use href="#sk-${k}-n"/></svg>`}</span>${SKINS[k].n}</button>`).join('')}</div></div>`).join('')+'<p class="ref" style="margin:8px 0 0">Цветное кольцо под фигурой показывает сторону: зелёное — Свет, красное — Тьма.</p>'}
+function renderSkins(){$('skp').innerHTML=['w','b'].map(c=>`<div class="skrow"><b>${SIDE[c]}</b><div class="skopts">${Object.keys(SKINS).map(k=>`<button class="skopt ${SK[c]==k?'on':''}" data-c="${c}" data-k="${k}" aria-pressed="${SK[c]==k}"><span class="skprev">${k=='classic'?`<span class="pc ${c}" style="font-size:40px">${GL.n}︎</span>`:k.startsWith('a-')?`<i class="artprev" style="background-image:url(art/knight_${k.slice(2)}.png)"></i>`:`<svg viewBox="0 0 100 100"><use href="#sk-${k}-n"/></svg>`}</span>${SKINS[k].n}</button>`).join('')}</div></div>`).join('')+'<p class="ref" style="margin:8px 0 0">Цветное кольцо под фигурой показывает сторону: зелёное — Свет, красное — Тьма.</p>'}
 $('skp').onclick=e=>{const b=e.target.closest('.skopt');if(!b)return;SK[b.dataset.c]=b.dataset.k;try{localStorage.setItem('chess-skins',JSON.stringify(SK))}catch(e){}renderSkins();if(phase=='game')render()};
 $('skbtn').onclick=()=>{const h=$('skp').classList.toggle('hide');$('skbtn').classList.toggle('on',!h);if(!h)renderSkins()};
 
