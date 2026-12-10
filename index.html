@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Шахматы с умениями</title>
-<meta name="claude:search" content="Браузерные шахматы с анимированными эффектами умений и драфтом умений в духе Dota 2: стороны банят и выбирают умения из пула (блинк, хекс, хук, хроносфера, выстрел и другие) и назначают их фигурам. Умения тратят ману, которая копится каждый ход и за взятия. Играть можно вдвоём за одним экраном или против компьютера. Тёмная каменная арена с зелёной и красной сторонами.">
+<meta name="claude:search" content="Браузерные шахматы с онлайн-рейтингом, рангами, анимированными эффектами умений и драфтом умений в духе Dota 2: стороны банят и выбирают умения из пула (блинк, хекс, хук, хроносфера, выстрел и другие) и назначают их фигурам. Умения тратят ману, которая копится каждый ход и за взятия. Играть можно вдвоём за одним экраном или против компьютера. Тёмная каменная арена с зелёной и красной сторонами.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Philosopher:wght@400;700&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -38,6 +38,8 @@ button:focus-visible{outline:3px solid var(--mana);outline-offset:2px}
   <div class="ctl">
     <button class="btn on" id="m2">Вдвоём</button>
     <button class="btn" id="mai">Против компьютера</button>
+    <button class="btn" id="mon">Онлайн · рейтинг</button>
+    <button class="btn hide" id="resign">Сдаться</button>
     <button class="btn" id="undo">Отменить ход</button>
     <button class="btn" id="new">Новый драфт</button>
   </div>
@@ -156,6 +158,61 @@ button:focus-visible{outline:3px solid var(--mana);outline-offset:2px}
 .tag.chrono{background:#6b4fd1}.tag.stun{background:#b07a1c}
 .pc.chrono{filter:hue-rotate(220deg) saturate(2.5)}
 </style>
+<style>
+#lobby{max-width:1240px;margin:0 auto;padding:8px max(4vw,16px) 40px}
+.lg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){.lg{grid-template-columns:minmax(0,1fr)}}
+.pane{padding:18px 20px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.pane h2{font-size:24px;margin-bottom:10px}
+.hero{background:linear-gradient(135deg,#1d3b24 0%,#24262c 48%,#4a1c17 100%);color:#f2ead9;border:0}
+.hero .mut{color:#d9cfbd}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{min-height:40px;padding:0 14px;border-radius:9px;border:1px solid #ffffff33;background:#ffffff10;color:#f2ead9}
+.tabs button.on{background:#f3d35a;color:#1a1a1a;border-color:#f3d35a}
+.fm{display:grid;gap:10px;max-width:420px}
+.fm label{display:grid;gap:4px;font-size:14px}
+.fm input{min-height:44px;font:16px "PT Sans",sans-serif;padding:0 12px;border-radius:9px;border:1px solid #ffffff40;background:#0006;color:#fff}
+.fm input:focus{outline:3px solid #f3d35a;outline-offset:1px}
+.go2{min-height:48px;border:0;border-radius:10px;background:#f3d35a;color:#1a1a1a;font-weight:700;font-size:17px;padding:0 20px}
+.go2:disabled{opacity:.5;cursor:default}
+.msg{min-height:22px;color:#ffb4a8;font-size:14px}.msg.ok{color:#b9f0a8}
+.me{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:center}
+.me .em{grid-row:span 3}
+.me b{font-family:Philosopher,serif;font-size:28px;line-height:1.1}
+.bar{height:8px;border-radius:5px;background:#ffffff22;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:#f3d35a}
+.stats{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:15px}
+.lbt{width:100%;border-collapse:collapse;font-size:15px}
+.lbt td,.lbt th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}
+.lbt td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lbt tr.you td{background:#f3d35a22}
+.lbt .em{vertical-align:middle}
+.rk{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:8px}
+.rk div{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:light-dark(#efe9dc,#24262c)}
+.rk small{display:block;color:var(--mut)}
+.wait{display:flex;align-items:center;gap:12px;margin:10px 0}
+.spin{width:28px;height:28px;border-radius:50%;border:4px solid #ffffff30;border-top-color:#f3d35a;animation:spin 1s linear infinite}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:15px}
+#resmod{position:fixed;inset:0;background:#000a;display:grid;place-items:center;z-index:50;padding:16px}
+#resmod .box{max-width:420px;width:100%;padding:26px;border-radius:18px;background:linear-gradient(135deg,#1d3b24,#24262c 50%,#4a1c17);color:#f2ead9;text-align:center;box-shadow:0 30px 80px #000a}
+#resmod h2{font-size:40px}
+#resmod .d{font:700 34px Philosopher,serif;margin:8px 0}
+#resmod .acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+#resmod .btn{background:#ffffff14;color:#f2ead9;border-color:#ffffff33}
+</style>
+<section id="lobby" class="hide" aria-label="Онлайн">
+  <div class="lg">
+    <div style="display:grid;gap:16px">
+      <div class="pane hero" id="acc"></div>
+      <div class="pane hero" id="mm"></div>
+    </div>
+    <div style="display:grid;gap:16px">
+      <div class="pane"><h2>Таблица лидеров</h2><div id="lb"><p class="ref">Загрузка…</p></div></div>
+      <div class="pane"><h2>Ранги</h2><div class="rk" id="rk"></div><p class="ref" style="margin:10px 0 0">Старт — 1000 PTS. За победу +5…+32, за поражение столько же минус: чем сильнее соперник, тем больше награда.</p></div>
+    </div>
+  </div>
+</section>
+<div id="resmod" class="hide" role="dialog" aria-modal="true"><div class="box" id="resbox"></div></div>
+
 <section id="draft" aria-label="Драфт">
   <div class="dban">
     <div><h2 id="dtitle"></h2><p id="dsub"></p><div class="order" id="dorder"></div></div>
@@ -184,6 +241,7 @@ button:focus-visible{outline:3px solid var(--mana);outline-offset:2px}
   <table class="rt stack" id="abref"></table>
 </section>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 {
 const NM={p:'Пешка',n:'Конь',b:'Слон',r:'Ладья',q:'Ферзь',k:'Король'};
@@ -311,12 +369,12 @@ const taken=()=>{const m={};for(const c of['w','b'])for(const t in D.ab[c])m[D.a
 const avail=id=>!D.ban.includes(id)&&!taken()[id];
 const freeSlots=c=>TYPES.split('').filter(t=>!D.ab[c][t]);
 function newDraft(){D={step:0,ban:[],ab:{w:{},b:{}},pend:null};phase='draft';renderAll();aiDraftLater()}
-function dAct(id){if(D.step>=ORDER.length||!avail(id))return;const[c,k]=ORDER[D.step];if(vsAI&&c=='b')return;
+function dAct(id){if(D.step>=ORDER.length||!avail(id))return;const[c,k]=ORDER[D.step];if(vsAI&&c=='b')return;if(ON&&c!=ON.color)return;
  if(k=='ban'){D.ban.push(id);return dNext()}
  const fs=freeSlots(c);if(fs.length==1)return dAssign(c,fs[0],id);D.pend=D.pend==id?null:id;renderDraft()}
-function dSlot(c,t){if(!D.pend||D.step>=ORDER.length||ORDER[D.step][0]!=c||D.ab[c][t])return;dAssign(c,t,D.pend)}
+function dSlot(c,t){if(ON&&c!=ON.color)return;if(!D.pend||D.step>=ORDER.length||ORDER[D.step][0]!=c||D.ab[c][t])return;dAssign(c,t,D.pend)}
 function dAssign(c,t,id){D.ab[c][t]=id;D.pend=null;dNext()}
-function dNext(){D.step++;renderDraft();aiDraftLater()}
+function dNext(){D.step++;if(ON){if(D.step>=ORDER.length){S=init({w:{...D.ab.w},b:{...D.ab.b}});H=[];logs=[];sel=-1;mode='m';phase='game';renderAll()}else renderDraft();push(null);return}renderDraft();aiDraftLater()}
 function aiDraftLater(){if(vsAI&&phase=='draft'&&D.step<ORDER.length&&ORDER[D.step][0]=='b')setTimeout(aiDraftStep,600)}
 function aiPick(c,rand){const ids=IDS.filter(avail);const id=rand?ids[Math.random()*ids.length|0]:AIPRIO.find(avail);return id}
 function aiSlot(c,id,rand){const fs=freeSlots(c);if(!rand&&fs.includes(AB[id].pr))return AB[id].pr;return rand?fs[Math.random()*fs.length|0]:fs[0]}
@@ -328,12 +386,12 @@ $('dgo').onclick=startGame;
 
 function renderDraft(){const done=D.step>=ORDER.length,tk=taken();
  const cur=done?null:ORDER[D.step];
- $('dtitle').textContent=done?'Драфт завершён':`${SIDE[cur[0]]} ${cur[1]=='ban'?'банят умение':'выбирают умение'}`;
+ $('dtitle').textContent=done?'Драфт завершён':ON?(cur[0]==ON.color?`Ваш ход: ${cur[1]=='ban'?'забаньте умение':'выберите умение'}`:`Соперник ${cur[1]=='ban'?'банит':'выбирает'}…`):`${SIDE[cur[0]]} ${cur[1]=='ban'?'банят умение':'выбирают умение'}`;
  $('dsub').textContent=done?'Проверьте составы и начинайте партию.':(vsAI&&cur[0]=='b'?'Компьютер думает…':D.pend?`Теперь нажмите на фигуру, которой достанется «${AB[D.pend].n}»`:cur[1]=='ban'?'Забаненное умение не достанется никому.':'Нажмите на умение в пуле, потом на свою фигуру.');
  $('dorder').innerHTML=ORDER.map(([c,k],j)=>`<i class="${c} ${j<D.step?'done':j==D.step?'now':''}">${j+1}. ${SH[c]} · ${k=='ban'?'бан':'пик'}</i>`).join('');
- show($('dgo'),done);show($('drand'),!done);
+ show($('dgo'),done&&!ON);show($('drand'),!done&&!ON);show($('dclassic'),!ON);
  for(const c of['w','b']){const open=!done&&D.pend&&cur[0]==c;
-  $('t'+c).innerHTML=`<h3>${SIDE[c]}</h3>`+TYPES.split('').map(t=>{const id=D.ab[c][t];return`<button class="slot ${id?'full':''} ${open&&!id?'open':''}" data-c="${c}" data-t="${t}"><span class="g pc-${c}">${GL[t]}︎</span><span><small>${NM[t]}</small><b>${id?AB[id].n:'—'}</b></span></button>`}).join('')}
+  $('t'+c).innerHTML=`<h3>${ON?esc(ON.names[c]||SIDE[c])+(ON.color==c?' (вы)':''):SIDE[c]}</h3>`+TYPES.split('').map(t=>{const id=D.ab[c][t];return`<button class="slot ${id?'full':''} ${open&&!id?'open':''}" data-c="${c}" data-t="${t}"><span class="g pc-${c}">${GL[t]}︎</span><span><small>${NM[t]}</small><b>${id?AB[id].n:'—'}</b></span></button>`}).join('')}
  $('pool').innerHTML=IDS.map(id=>{const A=AB[id],bn=D.ban.includes(id),ow=tk[id];
   return`<button class="card ${bn?'ban':''} ${ow?'t'+ow:''} ${D.pend==id?'pend':''}" data-id="${id}" ${bn||ow||done?'disabled':''}><span class="cs">${A.c}</span><b>${A.n}</b><p>${A.d}</p><span>${A.h}${bn?' · бан':ow?' · '+SH[ow]:''}</span></button>`}).join('')}
 $('pool').onclick=e=>{const b=e.target.closest('.card');if(b)dAct(b.dataset.id)};
@@ -343,7 +401,7 @@ for(const c of['w','b'])$('t'+c).onclick=e=>{const b=e.target.closest('.slot');i
 const NSV='http://www.w3.org/2000/svg',RM=matchMedia('(prefers-reduced-motion: reduce)');
 const FCOL={blink:'#b98cff',prophet:'#7be08f',tp:'#6ab7ff',charge:'#ff5a3c',hex:'#5ad35a',hook:'#c99a5b',gaze:'#d8ec6a',chrono:'#9b6bff',ravage:'#ff9a3c',snipe:'#ff3b3b',force:'#dff1ff',swap:'#c46bff',silence:'#8a5cff',burn:'#4fb4ff'};
 let G=null;
-const C=i=>{const[r,f]=rc(i);return[(f+.5)*100,(r+.5)*100]};
+const C=i=>{if(FLIP())i=63-i;const[r,f]=rc(i);return[(f+.5)*100,(r+.5)*100]};
 function mk(t,a,par){const e=document.createElementNS(NSV,t);for(const k in a)e.setAttribute(k,a[k]);(par||G).appendChild(e);return e}
 const an=(e,fr,o)=>e.animate(fr,Object.assign({duration:700,easing:'ease-out',fill:'forwards'},o));
 const R=()=>Math.random();
@@ -394,6 +452,7 @@ function describe(s,a){const p=s.b[a.f];if(a.k=='m')return`${NM[p.t]} ${nameSq(a
  const q=s.b[a.t];return`${NM[p.t]} ${nameSq(a.f)}: ${A.n} → ${q&&q!==p?NM[q.t].toLowerCase()+' ':''}${nameSq(a.t)}`}
 function play(a){H.push({S,logs:logs.slice()});const who=S.turn;logs.push({t:(who=='w'?'○ ':'● ')+describe(S,a),a:a.k=='a'});
  if(a.k=='a')fxCast(S,a);fx=a.k=='a'?a.t:-1;S=finish(apply(S,a));sel=-1;mode='m';render();
+ if(ON){push({k:a.k,f:a.f,t:a.t,d:a.d,by:who});return}
  if(vsAI&&S.turn=='b'&&legalCache.length)setTimeout(ai,350)}
 function ai(){if(phase!='game'||!vsAI||S.turn!='b'||!legal(S).length)return;busy=true;render();setTimeout(()=>{const a=aiMove(S);busy=false;if(a){logs.push({t:'● '+describe(S,a),a:a.k=='a'});if(a.k=='a')fxCast(S,a);fx=a.k=='a'?a.t:-1;S=finish(apply(S,a))}render()},30)}
 const TAGN={hex:'хекс',stone:'камень',chrono:'хроно',stun:'стан'};
@@ -403,20 +462,21 @@ function render(){legalCache=legal(S);const chk=inCheck(S,S.turn),ks=kingSq(S,S.
  const tg=new Set((mode=='a'?ab:mv).map(a=>a.t));
  const aoe=new Set();if(mode=='a'&&sel>=0){const id=S.ab[S.turn][S.b[sel].t],R={gaze:2,chrono:1,ravage:1}[id];if(R)S.b.forEach((q,j)=>{if(q&&q.c!=S.turn&&q.t!='k'&&cheb(sel,j)<=R)aoe.add(j)})}
  const L=S.last;let h='';
- for(let i=0;i<64;i++){const[r,f]=rc(i),p=S.b[i],cl=['sq'];if((r+f)%2)cl.push('d');
+ for(let dd=0;dd<64;dd++){const i=FLIP()?63-dd:dd,[r,f]=rc(i),p=S.b[i],cl=['sq'],vr=dd>>3,vf=dd&7;if((r+f)%2)cl.push('d');
   if(L&&(L.f==i||L.t==i))cl.push('last');if(i==sel)cl.push('sel');if(chk&&i==ks)cl.push('chk');if(i==fx)cl.push('fx');if(aoe.has(i))cl.push('aoe');
   if(tg.has(i))cl.push(mode=='a'?'ab':p?'cap':'mv');
-  let inner='';if(f==0)inner+=`<span class="co r">${8-r}</span>`;if(r==7)inner+=`<span class="co f">${'abcdefgh'[f]}</span>`;
+  let inner='';if(vf==0)inner+=`<span class="co r">${8-r}</span>`;if(vr==7)inner+=`<span class="co f">${'abcdefgh'[f]}</span>`;
   if(p){inner+=`<span class="pc ${p.c} ${p.st}">${GL[p.t]}︎</span>`;if(p.s)inner+=`<span class="tag ${p.st}">${TAGN[p.st]} ${p.s}</span>`}
   const lbl=(p?(p.c=='w'?'белый ':'чёрный ')+NM[p.t].toLowerCase()+' ':'')+nameSq(i);
   h+=`<button class="${cl.join(' ')}" data-i="${i}" aria-label="${lbl}">${inner}</button>`}
  $('board').innerHTML=h;fx=-1;
+ $('pb').style.order=FLIP()?3:0;$('pw').style.order=FLIP()?0:3;
  for(const c of['w','b']){const el=$(c=='w'?'pw':'pb');el.classList.toggle('act',S.turn==c&&legalCache.length>0);
-  el.innerHTML=`<h2>${SIDE[c]} <small>${c=='w'?'белые':'чёрные'}${vsAI&&c=='b'?' · компьютер':''}</small></h2><div style="display:flex;justify-content:space-between;color:var(--mut);font-size:14px;margin-top:6px"><span>Мана${S.sil[c]?' · <b style="color:var(--dire)">безмолвие</b>':''}</span><b style="color:var(--mana)">${S.mana[c]} / 10</b></div><div class="mana">${Array.from({length:10},(_,k)=>`<i class="${k<S.mana[c]?'on':''}"></i>`).join('')}</div>`}
- let st;if(!legalCache.length)st=chk?`Мат! Победили ${SIDE[opp(S.turn)]}`:'Пат — ничья';else if(busy)st='Компьютер думает…';else st=`Ход: ${SIDE[S.turn]}${chk?' — шах!':''}`;
- $('status').textContent=st;
+  el.innerHTML=`<h2>${ON?`<span class="chip">${emblem(ON.pts[c]||1000,26)}${esc(ON.names[c]||'?')}</span>`:SIDE[c]} <small>${ON?(ON.pts[c]??'')+' PTS'+(ON.color==c?' · вы':''):(c=='w'?'белые':'чёрные')}${vsAI&&c=='b'?' · компьютер':''}</small></h2><div style="display:flex;justify-content:space-between;color:var(--mut);font-size:14px;margin-top:6px"><span>Мана${S.sil[c]?' · <b style="color:var(--dire)">безмолвие</b>':''}</span><b style="color:var(--mana)">${S.mana[c]} / 10</b></div><div class="mana">${Array.from({length:10},(_,k)=>`<i class="${k<S.mana[c]?'on':''}"></i>`).join('')}</div>`}
+ let st;if(!legalCache.length)st=chk?`Мат! Победили ${ON?ON.names[opp(S.turn)]:SIDE[opp(S.turn)]}`:'Пат — ничья';else if(busy)st='Компьютер думает…';else if(ON)st=(S.turn==ON.color?'Ваш ход':'Ход соперника')+(chk?' — шах!':'');else st=`Ход: ${SIDE[S.turn]}${chk?' — шах!':''}`;
+ $('status').textContent=st;onlineCheckEnd(chk);
  const info=$('info');
- if(sel<0){info.innerHTML=`<h3>Выберите фигуру</h3><p>Нажмите на свою фигуру, чтобы увидеть ходы и её умение.</p><p class="ref">Пунктирные круги — цели умения, точки — обычные ходы.</p>`}
+ if(sel<0){info.innerHTML=`<h3>Выберите фигуру</h3><p>Нажмите на свою фигуру, чтобы увидеть ходы и её умение.</p><p class="ref">Пунктирные круги — цели умения, точки — обычные ходы.</p>`+timeoutHtml();bindTimeout()}
  else{const p=S.b[sel],A=AB[S.ab[p.c][p.t]],can=ab.length>0;let why='';
   if(p.s)why='Фигура оглушена.';else if(S.sil[p.c])why='Безмолвие: умения недоступны в этот ход.';else if(S.mana[p.c]<A.c)why=`Не хватает маны: нужно ${A.c}.`;else if(!can)why='Сейчас нет подходящих целей.';
   info.innerHTML=`<p class="ref">${NM[p.t]} ${nameSq(sel)}</p><h3>${A.n} <span class="cost">· ${A.c} маны</span></h3><p>${A.d}</p><p class="ref">Отсылка: ${A.h}</p>${why?`<p style="color:var(--dire)">${why}</p>`:''}<button class="cast ${mode=='a'?'on':''}" id="cast" ${can?'':'disabled'}>${mode=='a'?(A.s?'Нажмите на эту фигуру, чтобы применить':'Выберите цель · отмена'):'Применить умение (Q)'}</button>`;
@@ -425,19 +485,153 @@ function render(){legalCache=legal(S);const chk=inCheck(S,S.turn),ks=kingSq(S,S.
  [...$('log').children].forEach((li,k)=>li.textContent=logs[k].t);$('log').parentElement.scrollTop=1e6}
 
 function renderRef(){$('abref').innerHTML=`<thead><tr><th></th><th>${SIDE.w}</th><th>${SIDE.b}</th></tr></thead><tbody>`+TYPES.split('').map(t=>`<tr><td class="g">${GL[t]}︎</td>${['w','b'].map(c=>{const A=AB[S.ab[c][t]];return`<td><b>${A.n}</b> · ${A.c} маны<small>${A.d}</small></td>`}).join('')}</tr>`).join('')+'</tbody>'}
-function renderAll(){const g=phase=='game';show($('draft'),!g);show(document.querySelector('main.wrap'),g);show($('refband'),g);show($('undo'),g);
- if(g){renderRef();render();if(vsAI&&S.turn=='b')setTimeout(ai,300)}else renderDraft()}
+function renderAll(){const g=phase=='game',lob=phase=='lobby';show($('lobby'),lob);show($('draft'),phase=='draft');show(document.querySelector('main.wrap'),g);show($('refband'),g);show($('undo'),g&&!ON);show($('new'),!ON&&!lob);show($('resign'),!!ON&&!ON.done);modeBtns();if(lob){renderLobby();return}
+ if(g){renderRef();render();if(vsAI&&S.turn=='b')setTimeout(ai,300)}else{renderDraft();if(ON)$('dsub').insertAdjacentHTML('beforeend',timeoutHtml()),bindTimeout()}}
 
 function toggleAb(){if(sel<0)return;const ab=legalCache.filter(a=>a.f==sel&&a.k=='a');if(!ab.length)return;mode=mode=='a'?'m':'a';render()}
-$('board').onclick=e=>{const b=e.target.closest('.sq');if(!b||busy||!legalCache.length)return;if(vsAI&&S.turn=='b')return;const i=+b.dataset.i,p=S.b[i];
+$('board').onclick=e=>{const b=e.target.closest('.sq');if(!b||busy||!legalCache.length)return;if(vsAI&&S.turn=='b')return;if(ON&&(ON.done||S.turn!=ON.color))return;const i=+b.dataset.i,p=S.b[i];
  if(sel>=0){const a=legalCache.find(x=>x.f==sel&&x.t==i&&x.k==(mode=='a'?'a':'m'));if(a)return play(a)}
  if(p&&p.c==S.turn&&i!=sel){sel=i;mode='m'}else{sel=-1;mode='m'}render()};
 document.onkeydown=e=>{if(phase!='game')return;if('qQйЙ'.includes(e.key))toggleAb();if(e.key=='Escape'){sel=-1;mode='m';render()}};
 $('undo').onclick=()=>{if(busy||!H.length)return;const h=H.pop();S=h.S;logs=h.logs;sel=-1;mode='m';render();if(vsAI&&S.turn=='b')setTimeout(ai,300)};
 $('new').onclick=()=>{busy=false;newDraft()};
-function setMode(a){vsAI=a;$('m2').classList.toggle('on',!a);$('mai').classList.toggle('on',a);if(phase=='draft'){renderDraft();aiDraftLater()}else{render();if(a&&S.turn=='b')setTimeout(ai,300)}}
-$('m2').onclick=()=>setMode(false);$('mai').onclick=()=>setMode(true);
-newDraft();
+/* ---------- online: accounts, PTS, ranks, matches ---------- */
+const SUPA_URL='https://bbyhtxnyksnisibavvoy.supabase.co',SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJieWh0eG55a3NuaXNpYmF2dm95Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MjQ4MjMsImV4cCI6MjExMjUwMDgyM30.AsoDgnOa9gZ9cgt5YWLJTlPBlE-1X5OroywtLad9XdM';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RANKS=[
+ {n:'Рядовой крип',min:0,col:'#8a8f98',g:'♟'},
+ {n:'Подмастерье',min:900,col:'#5fa35a',g:'♟'},
+ {n:'Оруженосец',min:1050,col:'#3f9cc9',g:'♞'},
+ {n:'Страж башни',min:1200,col:'#3f66d6',g:'♝'},
+ {n:'Рыцарь трона',min:1350,col:'#8b5cf6',g:'♜'},
+ {n:'Магистр рун',min:1500,col:'#d43f78',g:'♛'},
+ {n:'Повелитель линий',min:1700,col:'#ea7d1f',g:'♚'},
+ {n:'Гроссмейстер Древних',min:1900,col:'#e9bd2f',g:'♚'}];
+const rankOf=p=>{let k=0;RANKS.forEach((r,j)=>{if(p>=r.min)k=j});return k};
+function emblem(p,sz=44){const k=rankOf(p),r=RANKS[k],sh='M24 3 42 10v14c0 11-8 18.5-18 21C14 42.5 6 35 6 24V10z';
+ return`<svg class="em" width="${sz}" height="${sz}" viewBox="0 0 48 48" aria-label="${r.n}" role="img"><path d="${sh}" fill="${r.col}" stroke="#0007" stroke-width="2"/><path d="M24 6 39 12v12c0 9-6.5 15-15 18z" fill="#fff" opacity=".18"/>${k>=7?'<path d="M14 9l4 4 6-7 6 7 4-4v5H14z" fill="#fff4b0"/>':''}<text x="24" y="33" text-anchor="middle" font-size="21" fill="#fff" stroke="#0009" stroke-width="1.2" paint-order="stroke">${r.g}︎</text></svg>`}
+const FLIP=()=>!!(ON&&ON.color=='b');
+let sb=null,user=null,prof=null,ON=null,chan=null,pollT=null,waitT=null,waiting=null,activeG=null,lastSeen=Date.now(),finishing=false,authTab='in',authMsg='',authOk=false,lbRows=null,busyNet=false,lobbyOnce=false;
+const onlineOn=()=>!!(SUPA_URL&&SUPA_KEY&&window.supabase);
+
+async function initOnline(){if(!onlineOn())return;try{sb=supabase.createClient(SUPA_URL,SUPA_KEY);
+ const {data}=await sb.auth.getSession();user=data.session?.user||null;
+ sb.auth.onAuthStateChange((ev,ses)=>{const u=ses?.user||null;if((u&&u.id)!==(user&&user.id)){user=u;loadProfile()}});
+ await loadProfile()}catch(e){console.error(e)}}
+async function loadProfile(){if(!sb)return;if(!user){prof=null;activeG=null;if(phase=='lobby')renderLobby();return}
+ const {data}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();prof=data;
+ const {data:gs}=await sb.from('games').select('*').eq('status','active').or(`white.eq.${user.id},black.eq.${user.id}`).order('created_at',{ascending:false}).limit(1);
+ activeG=gs&&gs[0]||null;if(phase=='lobby')renderLobby()}
+async function loadLB(){if(!sb)return;const {data}=await sb.from('profiles').select('id,nick,pts,wins,losses').order('pts',{ascending:false}).limit(20);lbRows=data||[];if(phase=='lobby')renderLobby()}
+const trErr=m=>({'Invalid login credentials':'Неверная почта или пароль','User already registered':'Эта почта уже зарегистрирована','Email not confirmed':'Почта не подтверждена — откройте ссылку из письма','Password should be at least 6 characters.':'Пароль — минимум 6 символов','Password should be at least 6 characters':'Пароль — минимум 6 символов'}[m]||m);
+
+function renderLobby(){const acc=$('acc'),mm=$('mm');
+ $('rk').innerHTML=RANKS.map((r,k)=>`<div>${emblem(r.min,34)}<span><b>${r.n}</b><small>${k<RANKS.length-1?`${r.min}–${RANKS[k+1].min-1}`:`${r.min}+`} PTS</small></span></div>`).join('');
+ if(!onlineOn()){acc.innerHTML=`<h2>Онлайн</h2><p class="mut">${location.protocol=='file:'||/claude/.test(location.hostname)?'Онлайн-режим работает на сайте игры на GitHub Pages.':'Онлайн ещё не подключён: не заданы ключи сервера.'}</p>`;mm.innerHTML='';$('lb').innerHTML='<p class="ref">Нет данных.</p>';return}
+ if(!lobbyOnce){lobbyOnce=true;loadLB()}
+ if(!user||!prof){
+  acc.innerHTML=`<h2>${authTab=='in'?'Вход':'Регистрация'}</h2><div class="tabs"><button data-t="in" class="${authTab=='in'?'on':''}">Вход</button><button data-t="up" class="${authTab=='up'?'on':''}">Регистрация</button></div>
+  <form class="fm" id="af" novalidate>${authTab=='up'?'<label>Ник в игре<input name="nick" autocomplete="nickname" maxlength="16" required placeholder="3–16 символов"></label>':''}
+  <label>Почта<input name="email" type="email" autocomplete="email" required></label>
+  <label>Пароль<input name="pw" type="password" autocomplete="${authTab=='up'?'new-password':'current-password'}" minlength="6" required></label>
+  <div class="msg ${authOk?'ok':''}" id="amsg"></div><button class="go2" ${busyNet?'disabled':''}>${authTab=='in'?'Войти':'Создать аккаунт'}</button></form>`;
+  $('amsg').textContent=authMsg;
+  acc.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{authTab=b.dataset.t;authMsg='';authOk=false;renderLobby()});
+  $('af').onsubmit=doAuth;
+  mm.innerHTML=`<h2>Рейтинговая игра</h2><p class="mut">Войдите или зарегистрируйтесь, чтобы искать соперников, получать PTS и подниматься по рангам.</p>`}
+ else{const p=prof.pts,k=rankOf(p),nx=RANKS[k+1],pc=nx?Math.round((p-RANKS[k].min)/(nx.min-RANKS[k].min)*100):100;
+  acc.innerHTML=`<div class="me"><span class="em">${emblem(p,72)}</span><b>${esc(prof.nick)}</b><span>${RANKS[k].n} · <b style="font:inherit;color:#f3d35a">${p} PTS</b></span><span class="mut" style="font-size:14px">${nx?`До ранга «${nx.n}»: ${nx.min-p} PTS`:'Высший ранг'}<span class="bar"><i style="width:${pc}%"></i></span></span></div>
+  <div class="stats"><span>Победы: <b>${prof.wins}</b></span><span>Поражения: <b>${prof.losses}</b></span><span>Ничьи: <b>${prof.draws}</b></span><button class="btn" id="logout" style="margin-left:auto;background:#ffffff14;color:#f2ead9;border-color:#ffffff33">Выйти</button></div>`;
+  $('logout').onclick=async()=>{await sb.auth.signOut();user=null;prof=null;renderLobby()};
+  if(activeG)mm.innerHTML=`<h2>У вас идёт партия</h2><p class="mut">Соперник ждёт вашего возвращения.</p><button class="go2" id="back">Вернуться в партию</button>`;
+  else if(waiting)mm.innerHTML=`<h2>Поиск соперника</h2><div class="wait"><span class="spin"></span><span>Ищем игрока… Откройте сайт во второй вкладке под другим аккаунтом, чтобы проверить.</span></div><button class="btn" id="cancelw" style="background:#ffffff14;color:#f2ead9;border-color:#ffffff33">Отменить поиск</button>`;
+  else mm.innerHTML=`<h2>Рейтинговая игра</h2><p class="mut">Соперник подбирается автоматически. Сначала драфт умений, потом партия. Если соперник не ходит 3 минуты, победу можно забрать.</p><div class="msg" id="mmsg"></div><button class="go2" id="find" ${busyNet?'disabled':''}>Найти соперника</button>`;
+  $('back')&&($('back').onclick=()=>enterOnline(activeG));$('find')&&($('find').onclick=findMatch);$('cancelw')&&($('cancelw').onclick=cancelWait)}
+ $('lb').innerHTML=!lbRows?'<p class="ref">Загрузка…</p>':!lbRows.length?'<p class="ref">Пока никто не сыграл. Будьте первым.</p>':
+  `<table class="lbt"><tbody>${lbRows.map((r,j)=>`<tr class="${user&&r.id==user.id?'you':''}"><td class="n">${j+1}</td><td>${emblem(r.pts,26)} ${esc(r.nick)}</td><td class="n">${r.wins}–${r.losses}</td><td class="n"><b>${r.pts}</b></td></tr>`).join('')}</tbody></table>`}
+
+async function doAuth(e){e.preventDefault();const f=e.target,email=f.email.value.trim(),pw=f.pw.value;authMsg='';authOk=false;
+ if(!email||pw.length<6){authMsg='Введите почту и пароль (минимум 6 символов)';return renderLobby()}
+ busyNet=true;renderLobby();
+ try{if(authTab=='up'){const nick=f.nick.value.trim();
+   if(!/^[A-Za-zА-Яа-яЁё0-9_-]{3,16}$/.test(nick)){authMsg='Ник: 3–16 букв, цифр, _ или -'}
+   else{const {data:ex}=await sb.from('profiles').select('id').eq('nick',nick).maybeSingle();
+    if(ex)authMsg='Такой ник уже занят';
+    else{const {data,error}=await sb.auth.signUp({email,password:pw,options:{data:{nick},emailRedirectTo:location.origin+location.pathname}});
+     if(error)authMsg=trErr(error.message);else if(!data.session){authOk=true;authMsg='Аккаунт создан. Подтвердите почту по ссылке из письма и войдите.';authTab='in'}
+     else{user=data.session.user;await loadProfile()}}}}
+  else{const {data,error}=await sb.auth.signInWithPassword({email,password:pw});if(error)authMsg=trErr(error.message);else{user=data.user;await loadProfile()}}}
+ catch(err){authMsg='Нет связи с сервером'}
+ busyNet=false;renderLobby()}
+
+async function findMatch(){busyNet=true;renderLobby();const {data:g,error}=await sb.rpc('find_match');busyNet=false;
+ if(error){renderLobby();$('mmsg')&&($('mmsg').textContent=error.message);return}
+ if(g.status=='active')return enterOnline(g);
+ waiting=g;renderLobby();let tick=0;clearInterval(waitT);
+ waitT=setInterval(async()=>{tick++;
+  if(tick%6==0){const {data:x}=await sb.rpc('find_match');if(x&&x.status=='active'){stopWait();return enterOnline(x)}if(x)waiting=x}
+  const {data:x}=await sb.from('games').select('*').eq('id',waiting.id).single();if(x&&x.status=='active'){stopWait();enterOnline(x)}},2000)}
+function stopWait(){clearInterval(waitT);waitT=null;waiting=null}
+async function cancelWait(){stopWait();await sb.rpc('cancel_wait');renderLobby()}
+
+async function enterOnline(g){stopWait();const col=g.white==user.id?'w':'b';
+ const {data:ps}=await sb.from('profiles').select('id,nick,pts').in('id',[g.white,g.black]);const P={};(ps||[]).forEach(p=>P[p.id]=p);
+ ON={gid:g.id,color:col,ver:-1,done:false,names:{w:P[g.white]?.nick,b:P[g.black]?.nick},pts:{w:P[g.white]?.pts,b:P[g.black]?.pts},startPts:prof?.pts};
+ vsAI=false;finishing=false;busy=false;H=[];activeG=null;lastSeen=Date.now();
+ applyRemote(g,true);
+ try{chan=sb.channel('g-'+g.id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'games',filter:'id=eq.'+g.id},p=>applyRemote(p.new)).subscribe()}catch(e){}
+ clearInterval(pollT);pollT=setInterval(async()=>{if(!ON)return;const {data}=await sb.from('games').select('*').eq('id',ON.gid).single();if(data)applyRemote(data);else renderAll()},3500)}
+
+function applyRemote(g,first){if(!ON||g.id!=ON.gid)return;
+ if((g.status=='finished'||g.status=='cancelled')&&!ON.done){ON.done=true;finishing=true;showResult(g);if(g.ver<=ON.ver){renderAll();return}}
+ if(g.ver<=ON.ver&&!first)return;
+ const prev=S,pph=phase,d=g.data;ON.ver=g.ver;lastSeen=Date.now();
+ if(!d){D={step:0,ban:[],ab:{w:{},b:{}},pend:null};phase='draft'}
+ else if(d.ph=='draft'){const same=D&&phase=='draft'&&D.step==d.D.step;D={step:d.D.step,ban:d.D.ban||[],ab:{w:{...(d.D.ab?.w||{})},b:{...(d.D.ab?.b||{})}},pend:same?D.pend:null};phase='draft'}
+ else{if(!first&&pph=='game'&&prev&&d.la&&d.la.by!=ON.color&&d.la.k=='a')fxCast(prev,d.la);
+  const moved=!first&&pph=='game'&&d.la&&d.la.by!=ON.color;S=d.S;logs=d.logs||[];phase='game';if(moved){sel=-1;mode='m'}fx=d.la&&d.la.k=='a'?d.la.t:-1}
+ renderAll()}
+
+async function push(la){if(!ON||ON.done)return;
+ const data=phase=='draft'?{ph:'draft',D:{step:D.step,ban:D.ban,ab:D.ab},next:D.step<ORDER.length?ORDER[D.step][0]:'w'}:{ph:'game',S,logs,la,next:S.turn};
+ const {data:v,error}=await sb.rpc('push_state',{gid:ON.gid,new_data:data,old_ver:ON.ver});
+ if(error){console.warn(error.message);const {data:g}=await sb.from('games').select('*').eq('id',ON.gid).single();if(g){ON.ver=-1;applyRemote(g,true)}return}
+ ON.ver=v;lastSeen=Date.now()}
+
+function onlineCheckEnd(chk){if(!ON||ON.done||finishing||legalCache.length||S.turn!=ON.color)return;finishing=true;finishOnline(chk?'lose':'draw')}
+async function finishOnline(res){const {error}=await sb.rpc('finish_game',{gid:ON.gid,res});if(error){finishing=false;console.warn(error.message)}
+ const {data:g}=await sb.from('games').select('*').eq('id',ON.gid).single();if(g)applyRemote(g)}
+let resignArm=0;
+$('resign').onclick=()=>{if(!ON||ON.done)return;if(Date.now()-resignArm>3000){resignArm=Date.now();$('resign').textContent='Точно сдаться?';setTimeout(()=>{$('resign').textContent='Сдаться'},3000);return}
+ $('resign').textContent='Сдаться';finishing=true;finishOnline('resign')};
+
+const oppTurn=()=>ON&&!ON.done&&(phase=='draft'?(D.step<ORDER.length&&ORDER[D.step][0]!=ON.color):S.turn!=ON.color);
+function timeoutHtml(){if(!oppTurn())return'';const w=Math.floor((Date.now()-lastSeen)/1000);
+ return w>=180?`<p><button class="cast" id="claim">Соперник не ходит ${Math.floor(w/60)} мин — забрать победу</button></p>`:w>=60?`<p class="ref">Соперник думает уже ${w} с. Через 3 минуты можно будет забрать победу.</p>`:''}
+function bindTimeout(){const b=$('claim');if(b)b.onclick=async()=>{b.disabled=true;const {error}=await sb.rpc('claim_timeout',{gid:ON.gid});if(error){b.textContent=error.message;lastSeen=Date.now()-150000}
+ const {data:g}=await sb.from('games').select('*').eq('id',ON.gid).single();if(g)applyRemote(g)}}
+setInterval(()=>{if(ON&&!ON.done&&oppTurn()&&Date.now()-lastSeen>55000)renderAll()},15000);
+
+async function showResult(g){const won=g.winner==user.id,draw=g.result=='draw';
+ const meW=ON.color=='w',d=draw?(meW?g.pts_delta:-g.pts_delta):(won?g.pts_delta:-g.pts_delta);
+ const why={lose:'мат',resign:'сдача',timeout:'соперник не ходил',draw:'пат'}[g.result]||'';
+ const old=prof?.pts??ON.startPts??1000;await loadProfile();const nw=prof?.pts??old+d;
+ const up=rankOf(nw)>rankOf(old),down=rankOf(nw)<rankOf(old);
+ $('resbox').innerHTML=`<h2>${draw?'Ничья':won?'Победа!':'Поражение'}</h2><p class="mut" style="margin:4px 0 12px">${why}</p>${emblem(nw,84)}
+ <div class="d" style="color:${d>=0?'#b9f0a8':'#ffb4a8'}">${d>=0?'+':'−'}${Math.abs(d)} PTS</div><p>${nw} PTS · ${RANKS[rankOf(nw)].n}</p>${up?`<p style="color:#f3d35a"><b>Новый ранг: ${RANKS[rankOf(nw)].n}!</b></p>`:down?'<p class="mut">Ранг понижен.</p>':''}
+ <div class="acts"><button class="btn" id="rstay">Посмотреть доску</button><button class="btn" id="rlob">В лобби</button><button class="go2" id="ragain">Ещё партия</button></div>`;
+ show($('resmod'),true);$('rstay').onclick=()=>show($('resmod'),false);$('rlob').onclick=()=>{show($('resmod'),false);leaveOnline()};$('ragain').onclick=()=>{show($('resmod'),false);leaveOnline();findMatch()};
+ lobbyOnce=false;renderAll()}
+function leaveOnline(){clearInterval(pollT);pollT=null;if(chan){try{sb.removeChannel(chan)}catch(e){}chan=null}ON=null;finishing=false;phase='lobby';sel=-1;renderAll();loadProfile();loadLB()}
+
+function modeBtns(){const m=phase=='lobby'||ON?'on':vsAI?'ai':'2';$('m2').classList.toggle('on',m=='2');$('mai').classList.toggle('on',m=='ai');$('mon').classList.toggle('on',m=='on')}
+function setMode(m){if(ON&&!ON.done&&m!='on')return;if(ON)leaveOnline();
+ if(m=='on'){stopWait();phase='lobby';renderAll();loadProfile();loadLB();return}
+ vsAI=m=='ai';if(phase=='lobby'){newDraft();return}
+ modeBtns();if(phase=='draft'){renderDraft();aiDraftLater()}else{render();if(vsAI&&S.turn=='b')setTimeout(ai,300)}}
+$('m2').onclick=()=>setMode('2');$('mai').onclick=()=>setMode('ai');$('mon').onclick=()=>setMode('on');
+newDraft();initOnline();
+
 }
 </script>
 </body>
