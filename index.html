@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Шахматы с умениями</title>
+<meta name="claude:search" content="Браузерные шахматы с драфтом умений в духе Dota 2: стороны банят и выбирают умения из пула (блинк, хекс, хук, хроносфера, выстрел и другие) и назначают их фигурам. Умения тратят ману, которая копится каждый ход и за взятия. Играть можно вдвоём за одним экраном или против компьютера. Тёмная каменная арена с зелёной и красной сторонами.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Philosopher:wght@400;700&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: arena game, dramatic but readable
+   IDEA: an ancient stone battlefield between two sides, light (green) and dark (red)
+   PICTURE: the board itself, large, with spell effects drawn on the pieces
+   COLOUR and TYPE: basalt ground, moss green vs blood red, mana blue; Philosopher + PT Sans
+   LAYOUT: board left, battle panel right; stacks under 900px */
+:root{color-scheme:light dark;--bg:light-dark(#e9e4da,#121316);--ink:light-dark(#1d1b18,#ece6da);--mut:light-dark(#6a645a,#9a9488);--card:light-dark(#f7f3ea,#1c1e23);--line:light-dark(#cfc6b6,#2e3038);--rad:#3e9b4f;--dire:#c4392b;--mana:#3d7fe0;--lt:#d6c7a1;--dk:#7d6a4f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "PT Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Philosopher,Georgia,serif;margin:0;line-height:1.1}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--mana);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{padding:20px max(4vw,16px) 8px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;max-width:1240px;margin:0 auto}
+.top h1{font-size:clamp(30px,4vw,44px)}
+.top p{margin:4px 0 0;color:var(--mut)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.btn:hover{border-color:var(--mana)}
+.btn.on{background:var(--mana);color:#fff;border-color:var(--mana)}
+</style>
+<header class="top">
+  <div><h1>Шахматы с умениями</h1><p>Сначала драфт умений как в Captains Mode, потом шахматы, где каждая фигура колдует за ману</p></div>
+  <div class="ctl">
+    <button class="btn on" id="m2">Вдвоём</button>
+    <button class="btn" id="mai">Против компьютера</button>
+    <button class="btn" id="undo">Отменить ход</button>
+    <button class="btn" id="new">Новый драфт</button>
+  </div>
+</header>
+
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:8px max(4vw,16px) 24px;display:grid;grid-template-columns:minmax(0,auto) minmax(280px,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.arena{padding:14px;border-radius:18px;background:linear-gradient(135deg,#1d3b24 0%,#24262c 48%,#4a1c17 100%);box-shadow:0 20px 50px #0006,inset 0 1px 0 #fff2}
+.board{width:min(92vw - 28px,640px,78vh);aspect-ratio:1;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);border-radius:8px;overflow:hidden;box-shadow:0 0 0 2px #0008}
+@media(max-width:900px){.board{width:min(100%,640px);margin:0 auto}}
+.sq{position:relative;border:0;padding:0;display:grid;place-items:center;background:var(--lt);font-size:0}
+.sq.d{background:var(--dk)}
+.sq .co{position:absolute;font-size:10px;line-height:1;color:#0007;pointer-events:none}
+.sq .co.f{right:3px;bottom:2px}.sq .co.r{left:3px;top:3px}
+.sq.last{box-shadow:inset 0 0 0 100px #f3d35a44}
+.sq.sel{box-shadow:inset 0 0 0 4px #f3d35a}
+.sq.chk{background:radial-gradient(circle,#ff4d3a 0%,#c4392b88 55%,transparent 75%),var(--dk)}
+.sq.mv::after{content:"";position:absolute;width:26%;height:26%;border-radius:50%;background:#1a1a1a55}
+.sq.cap::after{content:"";position:absolute;inset:6%;border-radius:50%;border:5px solid #1a1a1a55}
+.sq.ab::after{content:"";position:absolute;inset:10%;border-radius:50%;border:3px dashed #7fb2ff;background:#3d7fe033;animation:spin 6s linear infinite}
+.sq.aoe{box-shadow:inset 0 0 0 100px #6b8cff33}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pc{font-size:clamp(26px,6.4vw,52px);line-height:1;position:relative;z-index:1;transition:transform .15s}
+.pc.w{color:#fbf7ec;text-shadow:0 0 1px #000,0 0 2px #000,0 2px 3px #0008}
+.pc.b{color:#1b1a1c;text-shadow:0 0 1px #fff6,0 2px 3px #0006}
+.sq:hover .pc{transform:translateY(-2px)}
+.pc.stone{filter:grayscale(1) contrast(.8) brightness(.95);color:#9a9a96}
+.pc.hex{filter:hue-rotate(60deg) saturate(3)}
+.pc.hex.w{color:#9be37c}.pc.hex.b{color:#2f6d1a}
+.tag{position:absolute;z-index:2;top:2px;right:2px;font-size:10px;font-weight:700;padding:1px 4px;border-radius:5px;color:#fff;background:#5a5a5a;pointer-events:none}
+.tag.hex{background:#3f8f2d}
+.sq.fx{animation:fx .8s ease-out}
+@keyframes fx{0%{box-shadow:inset 0 0 0 100px #7fb2ffcc}100%{box-shadow:inset 0 0 0 100px #7fb2ff00}}
+.status{margin-top:12px;text-align:center;color:#f2ead9;font-family:Philosopher,serif;font-size:20px;min-height:28px}
+</style>
+<main class="wrap">
+  <section class="arena" aria-label="Доска">
+    <div class="board" id="board"></div>
+    <div class="status" id="status"></div>
+  </section>
+
+<style>
+.side{display:grid;gap:14px}
+.pl{padding:14px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--rad)}
+.pl.bk{border-left-color:var(--dire)}
+.pl.act{box-shadow:0 0 0 2px var(--mana)}
+.pl h2{font-size:20px;display:flex;justify-content:space-between;gap:8px}
+.pl h2 small{font:14px "PT Sans",sans-serif;color:var(--mut)}
+.mana{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:8px}
+.mana i{height:10px;border-radius:3px;background:var(--line)}
+.mana i.on{background:linear-gradient(#7fb2ff,var(--mana))}
+.info{padding:16px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.info h3{font-size:22px}
+.info .cost{color:var(--mana);font-weight:700}
+.info p{margin:6px 0}
+.info .ref{color:var(--mut);font-size:14px}
+.cast{width:100%;min-height:48px;margin-top:8px;border-radius:10px;border:0;background:var(--mana);color:#fff;font-weight:700;font-size:17px}
+.cast:disabled{background:var(--line);color:var(--mut);cursor:not-allowed}
+.cast.on{background:#f3d35a;color:#1a1a1a}
+.log{max-height:220px;overflow:auto;padding:10px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:14px}
+.log ol{margin:0;padding-left:22px}
+.log li.a{color:var(--mana)}
+</style>
+  <aside class="side">
+    <div class="pl bk" id="pb"></div>
+    <div class="info" id="info"></div>
+    <div class="pl" id="pw"></div>
+    <div class="log"><h3 style="font-size:17px;margin-bottom:6px">Ход партии</h3><ol id="log"></ol></div>
+  </aside>
+</main>
+
+
+<style>
+#draft{max-width:1240px;margin:0 auto;padding:8px max(4vw,16px) 32px}
+.dban{padding:16px 20px;border-radius:16px;background:linear-gradient(135deg,#1d3b24 0%,#24262c 48%,#4a1c17 100%);color:#f2ead9;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.dban h2{font-size:clamp(22px,3vw,30px)}
+.dban p{margin:2px 0 0;color:#d9cfbd}
+.order{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
+.order i{font-style:normal;font-size:12px;padding:2px 7px;border-radius:6px;background:#ffffff1a;color:#cfc6b6}
+.order i.w{border-bottom:3px solid var(--rad)}.order i.b{border-bottom:3px solid var(--dire)}
+.order i.now{background:#f3d35a;color:#1a1a1a}.order i.done{opacity:.45}
+.dact{display:flex;flex-wrap:wrap;gap:8px}
+.dact .btn{background:#ffffff14;color:#f2ead9;border-color:#ffffff33}
+.dact .go{background:#f3d35a;color:#1a1a1a;border-color:#f3d35a;font-weight:700}
+.dgrid{display:grid;grid-template-columns:minmax(200px,1fr) minmax(0,2.4fr) minmax(200px,1fr);grid-template-areas:"w pool b";gap:16px;margin-top:16px;align-items:start}
+@media(max-width:900px){.dgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"w b" "pool pool"}}
+.team{padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line);border-top:6px solid var(--rad);display:grid;gap:6px}
+.team.b{border-top-color:var(--dire)}
+.team h3{font-size:19px;margin:2px 4px 4px}
+.slot{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;gap:8px;min-height:52px;padding:4px 8px;border-radius:10px;border:1px dashed var(--line);background:transparent;color:var(--ink);text-align:left}
+.slot.full{border-style:solid;background:light-dark(#efe9dc,#24262c)}
+.slot.open{border:2px solid #f3d35a;background:#f3d35a22;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{background:#f3d35a44}}
+.slot .g{font-size:32px;line-height:1;text-align:center}
+.slot small{display:block;color:var(--mut);font-size:13px}
+.slot b{font-size:15px}
+.pool{grid-area:pool;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:10px}
+.card{position:relative;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;gap:3px;align-content:start;min-height:130px}
+.card:hover:not(:disabled){border-color:var(--mana);transform:translateY(-2px)}
+.card b{font-family:Philosopher,serif;font-size:18px;line-height:1.15;padding-right:44px}
+.card .cs{position:absolute;top:10px;right:10px;font-weight:700;color:#fff;background:var(--mana);border-radius:8px;padding:1px 7px;font-size:13px}
+.card p{margin:0;font-size:14px;line-height:1.35}
+.card span{font-size:12px;color:var(--mut)}
+.card.pend{outline:3px solid #f3d35a}
+.card.ban{opacity:.4}.card.ban b{text-decoration:line-through}
+.card.tw{box-shadow:inset 0 -5px 0 var(--rad);opacity:.6}.card.tb{box-shadow:inset 0 -5px 0 var(--dire);opacity:.6}
+.card .own{font-size:12px;font-weight:700}
+.card:disabled{cursor:default}
+.pc-w{color:#fbf7ec;text-shadow:0 0 1px #000,0 0 2px #000}.pc-b{color:#1b1a1c;text-shadow:0 0 1px #fff8}
+.hide{display:none!important}
+.tag.chrono{background:#6b4fd1}.tag.stun{background:#b07a1c}
+.pc.chrono{filter:hue-rotate(220deg) saturate(2.5)}
+</style>
+<section id="draft" aria-label="Драфт">
+  <div class="dban">
+    <div><h2 id="dtitle"></h2><p id="dsub"></p><div class="order" id="dorder"></div></div>
+    <div class="dact"><button class="btn" id="drand">Добрать случайно</button><button class="btn" id="dclassic">Классика без драфта</button><button class="btn go hide" id="dgo">Начать партию</button></div>
+  </div>
+  <div class="dgrid">
+    <div class="team" id="tw" style="grid-area:w"></div>
+    <div class="pool" id="pool"></div>
+    <div class="team b" id="tb" style="grid-area:b"></div>
+  </div>
+</section>
+
+<style>
+.ref-band{max-width:1240px;margin:0 auto;padding:8px max(4vw,16px) 40px}
+.ref-band h2{font-size:28px;margin-bottom:6px}
+.ref-band>p{color:var(--mut);margin:0 0 14px;max-width:75ch}
+.rt{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.rt th,.rt td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+.rt th{font-family:Philosopher,serif;font-size:17px}
+.rt td small{display:block;color:var(--mut)}
+.rt .g{font-size:28px;width:44px}
+</style>
+<section class="ref-band hide" id="refband">
+  <h2>Умения сторон</h2>
+  <p>Ход — это либо обычный шахматный ход, либо умение. В начале у каждой стороны 2 маны, каждый ход даёт +1, каждое взятие ещё +1 (максимум 10). Оглушённая фигура не ходит, не колдует и не бьёт, поэтому не даёт шах. Короля нельзя оглушить, притянуть, оттолкнуть или убить умением. Умение не может оставить вашего короля под шахом. Клавиши: Q — умение, Esc — снять выбор.</p>
+  <table class="rt stack" id="abref"></table>
+</section>
+
+<script>
+{
+const NM={p:'Пешка',n:'Конь',b:'Слон',r:'Ладья',q:'Ферзь',k:'Король'};
+const GL={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+const V={p:1,n:3,b:3,r:5,q:9,k:0};
+const TYPES='kqrbnp';
+const AB={
+ blink:{n:'Блинк',c:3,d:'Телепорт на любую пустую клетку в радиусе 3.',h:'Anti-Mage',pr:'n'},
+ charge:{n:'Рывок',c:2,d:'Прыжок на 2 клетки вперёд, даже через фигуру, на пустую клетку.',h:'Spirit Breaker',pr:'p'},
+ hex:{n:'Хекс',c:4,d:'Первая вражеская фигура на любой линии становится лягушкой на 2 её хода.',h:'Lion',pr:'b'},
+ hook:{n:'Хук',c:4,d:'Притягивает первую вражескую фигуру по вертикали или горизонтали вплотную к себе.',h:'Pudge',pr:'r'},
+ gaze:{n:'Каменный взгляд',c:5,s:1,d:'Окаменяет всех врагов в радиусе 2 на 1 их ход.',h:'Medusa',pr:'q'},
+ swap:{n:'Обмен',c:3,d:'Меняется местами со своей фигурой (не пешкой) в радиусе 2.',h:'Vengeful Spirit',pr:'k'},
+ chrono:{n:'Хроносфера',c:6,s:1,d:'Замораживает всех соседних врагов на 2 их хода.',h:'Faceless Void',pr:'q'},
+ snipe:{n:'Выстрел',c:7,d:'Убивает первую вражескую фигуру на любой линии в пределах 4 клеток, не сходя с места.',h:'Sniper',pr:'b'},
+ tp:{n:'Телепорт',c:3,d:'Перемещение на пустую клетку рядом со своим королём.',h:'Свиток телепорта',pr:'n'},
+ force:{n:'Толчок',c:2,d:'Отталкивает соседнюю вражескую фигуру на 2 клетки дальше от себя.',h:'Force Staff',pr:'r'},
+ silence:{n:'Безмолвие',c:6,s:1,d:'Противник не может применять умения весь свой следующий ход.',h:'Silencer',pr:'k'},
+ burn:{n:'Сжигание маны',c:2,s:1,d:'Противник теряет 3 маны.',h:'Nyx Assassin',pr:'p'},
+ prophet:{n:'Призыв',c:6,d:'Телепорт на любую пустую клетку доски.',h:"Nature's Prophet",pr:'n'},
+ ravage:{n:'Сокрушение',c:3,s:1,d:'Оглушает всех соседних врагов на 1 их ход.',h:'Tidehunter',pr:'k'}};
+const IDS=Object.keys(AB);
+const CLASSIC={p:'charge',n:'blink',b:'hex',r:'hook',q:'gaze',k:'swap'};
+const ORDER=[['w','ban'],['b','ban'],['w','pick'],['b','pick'],['b','pick'],['w','pick'],['w','pick'],['b','pick'],['b','pick'],['w','pick'],['w','pick'],['b','pick'],['b','pick'],['w','pick']];
+const AIPRIO=['snipe','chrono','gaze','hex','silence','hook','prophet','blink','ravage','swap','force','charge','tp','burn'];
+const SIDE={w:'Силы Света',b:'Силы Тьмы'},SH={w:'Свет',b:'Тьма'};
+const opp=c=>c=='w'?'b':'w', rc=i=>[i>>3,i&7], on=(r,f)=>r>=0&&r<8&&f>=0&&f<8;
+const nameSq=i=>'abcdefgh'[i&7]+(8-(i>>3));
+const cheb=(a,b)=>{const[r1,f1]=rc(a),[r2,f2]=rc(b);return Math.max(Math.abs(r1-r2),Math.abs(f1-f2))};
+const KN=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]],KG=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+const DIRS={b:KG.slice(4),r:KG.slice(0,4),q:KG};
+
+function init(ab){const b=Array(64).fill(null),bk='rnbqkbnr';
+ for(let f=0;f<8;f++){b[f]={t:bk[f],c:'b',m:0,s:0,st:''};b[8+f]={t:'p',c:'b',m:0,s:0,st:''};b[48+f]={t:'p',c:'w',m:0,s:0,st:''};b[56+f]={t:bk[f],c:'w',m:0,s:0,st:''}}
+ return{b,turn:'w',mana:{w:2,b:2},sil:{w:0,b:0},ab,ep:-1,last:null,ply:0}}
+const clone=s=>({...s,b:s.b.map(p=>p&&{...p}),mana:{...s.mana},sil:{...s.sil}});
+
+function hits(s,i,sq){const p=s.b[i];if(!p||p.s)return false;const[r,f]=rc(i),[tr,tf]=rc(sq),dr=tr-r,df=tf-f,ar=Math.abs(dr),af=Math.abs(df);
+ if(p.t=='p')return dr==(p.c=='w'?-1:1)&&af==1;
+ if(p.t=='n')return ar*af==2;
+ if(p.t=='k')return Math.max(ar,af)==1;
+ const dg=ar==af&&ar>0,or=(ar==0)!=(af==0);
+ if(p.t=='b'&&!dg||p.t=='r'&&!or||p.t=='q'&&!dg&&!or)return false;
+ const sr=Math.sign(dr),sf=Math.sign(df);let cr=r+sr,cf=f+sf;
+ while(cr!=tr||cf!=tf){if(s.b[cr*8+cf])return false;cr+=sr;cf+=sf}return true}
+function attacked(s,sq,by){for(let i=0;i<64;i++){const p=s.b[i];if(p&&p.c==by&&hits(s,i,sq))return true}return false}
+const kingSq=(s,c)=>s.b.findIndex(p=>p&&p.t=='k'&&p.c==c);
+const inCheck=(s,c)=>attacked(s,kingSq(s,c),opp(c));
+
+function moves(s,i){const p=s.b[i],out=[];if(!p||p.s)return out;const[r,f]=rc(i),c=p.c,add=t=>out.push({k:'m',f:i,t});
+ const free=(rr,ff)=>on(rr,ff)&&!s.b[rr*8+ff],foe=(rr,ff)=>on(rr,ff)&&s.b[rr*8+ff]&&s.b[rr*8+ff].c!=c;
+ if(p.t=='p'){const d=c=='w'?-1:1;
+  if(free(r+d,f)){add((r+d)*8+f);if(r==(c=='w'?6:1)&&free(r+2*d,f))add((r+2*d)*8+f)}
+  for(const df of[-1,1]){if(!on(r+d,f+df))continue;const t=(r+d)*8+f+df;if(foe(r+d,f+df)||t==s.ep&&s.ep>=0)add(t)}}
+ else if(p.t=='n'||p.t=='k'){for(const[dr,df]of p.t=='n'?KN:KG)if(free(r+dr,f+df)||foe(r+dr,f+df))add((r+dr)*8+f+df);
+  if(p.t=='k'&&!p.m&&f==4&&r==(c=='w'?7:0)&&!inCheck(s,c)){const e=opp(c);
+   const rk=s.b[r*8+7];if(rk&&rk.t=='r'&&rk.c==c&&!rk.m&&!rk.s&&!s.b[r*8+5]&&!s.b[r*8+6]&&!attacked(s,r*8+5,e)&&!attacked(s,r*8+6,e))add(r*8+6);
+   const rq=s.b[r*8];if(rq&&rq.t=='r'&&rq.c==c&&!rq.m&&!rq.s&&!s.b[r*8+1]&&!s.b[r*8+2]&&!s.b[r*8+3]&&!attacked(s,r*8+3,e)&&!attacked(s,r*8+2,e))add(r*8+2)}}
+ else for(const[dr,df]of DIRS[p.t]){let rr=r+dr,ff=f+df;while(on(rr,ff)){const q=s.b[rr*8+ff];if(q){if(q.c!=c)add(rr*8+ff);break}add(rr*8+ff);rr+=dr;ff+=df}}
+ return out}
+
+function abils(s,i){const p=s.b[i],out=[];if(!p||p.s||s.sil[p.c])return out;const id=s.ab[p.c][p.t],A=AB[id];if(s.mana[p.c]<A.c)return out;
+ const[r,f]=rc(i),c=p.c,e=opp(c),add=(t,d)=>out.push({k:'a',f:i,t,d});
+ const foeNK=j=>s.b[j]&&s.b[j].c!=c&&s.b[j].t!='k';
+ const ray=(dirs,max)=>{const res=[];for(const[dr,df]of dirs){let rr=r+dr,ff=f+df,n=1;while(on(rr,ff)&&n<=max){const j=rr*8+ff;if(s.b[j]){res.push({j,n,dr,df});break}rr+=dr;ff+=df;n++}}return res};
+ const near=R=>s.b.some((q,j)=>foeNK(j)&&cheb(i,j)<=R);
+ switch(id){
+  case'blink':for(let j=0;j<64;j++)if(!s.b[j]&&cheb(i,j)<=3)add(j);break;
+  case'prophet':for(let j=0;j<64;j++)if(!s.b[j])add(j);break;
+  case'charge':{const rr=r+(c=='w'?-2:2);if(on(rr,f)&&!s.b[rr*8+f])add(rr*8+f);break}
+  case'hex':for(const x of ray(KG,8))if(foeNK(x.j))add(x.j);break;
+  case'snipe':for(const x of ray(KG,4))if(foeNK(x.j))add(x.j);break;
+  case'hook':for(const x of ray(DIRS.r,8))if(foeNK(x.j)&&x.n>=2)add(x.j,(r+x.dr)*8+f+x.df);break;
+  case'gaze':if(near(2))add(i);break;
+  case'chrono':case'ravage':if(near(1))add(i);break;
+  case'silence':if(!s.sil[e])add(i);break;
+  case'burn':if(s.mana[e]>0)add(i);break;
+  case'swap':s.b.forEach((q,j)=>{if(q&&q.c==c&&j!=i&&q.t!='p'&&cheb(i,j)<=2&&!(p.t=='p'&&(j>>3)==(c=='w'?7:0)))add(j)});break;
+  case'tp':{if(p.t=='k')break;const k=kingSq(s,c);for(const[dr,df]of KG){const[kr,kf]=rc(k);if(on(kr+dr,kf+df)&&!s.b[(kr+dr)*8+kf+df])add((kr+dr)*8+kf+df)}break}
+  case'force':for(const[dr,df]of KG){const a=r+dr,b2=f+df;if(!on(a,b2)||!foeNK(a*8+b2))continue;if(on(a+2*dr,b2+2*df)&&!s.b[(a+dr)*8+b2+df]&&!s.b[(a+2*dr)*8+b2+2*df])add(a*8+b2,(a+2*dr)*8+b2+2*df)}break}
+ return out}
+
+const stun=(q,k,st)=>{if(q.s<k){q.s=k;q.st=st}};
+function apply(s,a){const n=clone(s),c=s.turn,e=opp(c),p=n.b[a.f];n.ep=-1;a.cap=null;
+ if(a.k=='m'){let cap=n.b[a.t];
+  if(p.t=='p'&&a.t==s.ep&&!cap){const cs=a.t+(c=='w'?8:-8);cap=n.b[cs];n.b[cs]=null}
+  if(p.t=='k'&&Math.abs(a.t-a.f)==2){const ks=a.t>a.f,rf=ks?a.f+3:a.f-4,rt=ks?a.f+1:a.f-1;n.b[rt]=n.b[rf];n.b[rf]=null;n.b[rt].m=1}
+  n.b[a.t]=p;n.b[a.f]=null;p.m=1;
+  if(p.t=='p'&&Math.abs(a.t-a.f)==16)n.ep=(a.f+a.t)/2;
+  if(cap)n.mana[c]=Math.min(10,n.mana[c]+1);a.cap=cap&&cap.t}
+ else{const id=s.ab[c][p.t];n.mana[c]-=AB[id].c;
+  const area=(R,k,st)=>n.b.forEach((q,j)=>{if(q&&q.c!=c&&q.t!='k'&&cheb(a.f,j)<=R)stun(q,k,st)});
+  switch(id){
+   case'blink':case'charge':case'tp':case'prophet':n.b[a.t]=p;n.b[a.f]=null;p.m=1;break;
+   case'hex':stun(n.b[a.t],2,'hex');break;
+   case'hook':case'force':{const q=n.b[a.t];n.b[a.d]=q;n.b[a.t]=null;q.m=1;break}
+   case'gaze':area(2,1,'stone');break;
+   case'chrono':area(1,2,'chrono');break;
+   case'ravage':area(1,1,'stun');break;
+   case'snipe':a.cap=n.b[a.t].t;n.b[a.t]=null;break;
+   case'swap':{const q=n.b[a.t];n.b[a.t]=p;n.b[a.f]=q;p.m=1;q.m=1;break}
+   case'silence':n.sil[e]=1;break;
+   case'burn':n.mana[e]=Math.max(0,n.mana[e]-3);break}}
+ for(let f=0;f<8;f++){if(n.b[f]&&n.b[f].t=='p'&&n.b[f].c=='w')n.b[f].t='q';if(n.b[56+f]&&n.b[56+f].t=='p'&&n.b[56+f].c=='b')n.b[56+f].t='q'}
+ n.last=a;return n}
+function finish(n){const c=n.turn;n.b.forEach(p=>{if(p&&p.c==c&&p.s>0){p.s--;if(!p.s)p.st=''}});if(n.sil[c])n.sil[c]--;n.turn=opp(c);n.mana[n.turn]=Math.min(10,n.mana[n.turn]+1);n.ply++;return n}
+const ok=(s,a)=>!inCheck(apply(s,a),s.turn);
+function legal(s){const out=[];s.b.forEach((p,i)=>{if(p&&p.c==s.turn)for(const a of moves(s,i).concat(abils(s,i)))if(ok(s,a))out.push(a)});return out}
+
+function evalS(s,me){let v=0;s.b.forEach((p,i)=>{if(!p)return;const[r,f]=rc(i);let x=V[p.t]-p.s*.25+(p.t!='k'&&p.t!='q'?(3.5-Math.abs(3.5-f))*.02+(3.5-Math.abs(3.5-r))*.02:0);v+=p.c==me?x:-x});return v+(s.mana[me]-s.mana[opp(me)])*.12-(s.sil[me]-s.sil[opp(me)])*.4}
+function aiMove(s){const me=s.turn,acts=legal(s);let best=null,bv=-1e9;
+ for(const a of acts){const s1=finish(apply(s,a)),rs=legal(s1);let v;
+  if(!rs.length)v=inCheck(s1,s1.turn)?1000:0;
+  else{v=1e9;for(const b of rs){const s2=finish(apply(s1,b));let w=evalS(s2,me);if(w<v&&!legal(s2).length&&inCheck(s2,me))w=-1000;if(w<v)v=w;if(v<=bv)break}}
+  v+=Math.random()*.05;if(v>bv){bv=v;best=a}}
+ return best}
+
+/* ---------- state ---------- */
+let phase='draft',D=null,S=null,H=[],sel=-1,mode='m',vsAI=false,busy=false,logs=[],fx=-1,legalCache=[];
+const $=id=>document.getElementById(id);
+const show=(el,v)=>el.classList.toggle('hide',!v);
+
+/* ---------- draft ---------- */
+const taken=()=>{const m={};for(const c of['w','b'])for(const t in D.ab[c])m[D.ab[c][t]]=c;return m};
+const avail=id=>!D.ban.includes(id)&&!taken()[id];
+const freeSlots=c=>TYPES.split('').filter(t=>!D.ab[c][t]);
+function newDraft(){D={step:0,ban:[],ab:{w:{},b:{}},pend:null};phase='draft';renderAll();aiDraftLater()}
+function dAct(id){if(D.step>=ORDER.length||!avail(id))return;const[c,k]=ORDER[D.step];if(vsAI&&c=='b')return;
+ if(k=='ban'){D.ban.push(id);return dNext()}
+ const fs=freeSlots(c);if(fs.length==1)return dAssign(c,fs[0],id);D.pend=D.pend==id?null:id;renderDraft()}
+function dSlot(c,t){if(!D.pend||D.step>=ORDER.length||ORDER[D.step][0]!=c||D.ab[c][t])return;dAssign(c,t,D.pend)}
+function dAssign(c,t,id){D.ab[c][t]=id;D.pend=null;dNext()}
+function dNext(){D.step++;renderDraft();aiDraftLater()}
+function aiDraftLater(){if(vsAI&&phase=='draft'&&D.step<ORDER.length&&ORDER[D.step][0]=='b')setTimeout(aiDraftStep,600)}
+function aiPick(c,rand){const ids=IDS.filter(avail);const id=rand?ids[Math.random()*ids.length|0]:AIPRIO.find(avail);return id}
+function aiSlot(c,id,rand){const fs=freeSlots(c);if(!rand&&fs.includes(AB[id].pr))return AB[id].pr;return rand?fs[Math.random()*fs.length|0]:fs[0]}
+function aiDraftStep(){if(phase!='draft'||D.step>=ORDER.length||ORDER[D.step][0]!='b'||!vsAI)return;const[c,k]=ORDER[D.step];
+ const id=aiPick(c,false);if(k=='ban'){D.ban.push(id)}else D.ab[c][aiSlot(c,id,false)]=id;dNext()}
+$('drand').onclick=()=>{D.pend=null;while(D.step<ORDER.length){const[c,k]=ORDER[D.step];const id=aiPick(c,true);if(k=='ban')D.ban.push(id);else D.ab[c][aiSlot(c,id,true)]=id;D.step++}renderDraft()};
+$('dclassic').onclick=()=>{D={step:ORDER.length,ban:[],ab:{w:{...CLASSIC},b:{...CLASSIC}},pend:null};renderDraft()};
+$('dgo').onclick=startGame;
+
+function renderDraft(){const done=D.step>=ORDER.length,tk=taken();
+ const cur=done?null:ORDER[D.step];
+ $('dtitle').textContent=done?'Драфт завершён':`${SIDE[cur[0]]} ${cur[1]=='ban'?'банят умение':'выбирают умение'}`;
+ $('dsub').textContent=done?'Проверьте составы и начинайте партию.':(vsAI&&cur[0]=='b'?'Компьютер думает…':D.pend?`Теперь нажмите на фигуру, которой достанется «${AB[D.pend].n}»`:cur[1]=='ban'?'Забаненное умение не достанется никому.':'Нажмите на умение в пуле, потом на свою фигуру.');
+ $('dorder').innerHTML=ORDER.map(([c,k],j)=>`<i class="${c} ${j<D.step?'done':j==D.step?'now':''}">${j+1}. ${SH[c]} · ${k=='ban'?'бан':'пик'}</i>`).join('');
+ show($('dgo'),done);show($('drand'),!done);
+ for(const c of['w','b']){const open=!done&&D.pend&&cur[0]==c;
+  $('t'+c).innerHTML=`<h3>${SIDE[c]}</h3>`+TYPES.split('').map(t=>{const id=D.ab[c][t];return`<button class="slot ${id?'full':''} ${open&&!id?'open':''}" data-c="${c}" data-t="${t}"><span class="g pc-${c}">${GL[t]}︎</span><span><small>${NM[t]}</small><b>${id?AB[id].n:'—'}</b></span></button>`}).join('')}
+ $('pool').innerHTML=IDS.map(id=>{const A=AB[id],bn=D.ban.includes(id),ow=tk[id];
+  return`<button class="card ${bn?'ban':''} ${ow?'t'+ow:''} ${D.pend==id?'pend':''}" data-id="${id}" ${bn||ow||done?'disabled':''}><span class="cs">${A.c}</span><b>${A.n}</b><p>${A.d}</p><span>${A.h}${bn?' · бан':ow?' · '+SH[ow]:''}</span></button>`}).join('')}
+$('pool').onclick=e=>{const b=e.target.closest('.card');if(b)dAct(b.dataset.id)};
+for(const c of['w','b'])$('t'+c).onclick=e=>{const b=e.target.closest('.slot');if(b)dSlot(b.dataset.c,b.dataset.t)};
+
+/* ---------- game ---------- */
+function startGame(){S=init({w:{...D.ab.w},b:{...D.ab.b}});H=[];logs=[];sel=-1;mode='m';busy=false;phase='game';renderAll()}
+function describe(s,a){const p=s.b[a.f];if(a.k=='m')return`${NM[p.t]} ${nameSq(a.f)}${a.cap?'×':'→'}${nameSq(a.t)}`;
+ const id=s.ab[p.c][p.t],A=AB[id];if(A.s)return`${NM[p.t]} ${nameSq(a.f)}: ${A.n}`;
+ const q=s.b[a.t];return`${NM[p.t]} ${nameSq(a.f)}: ${A.n} → ${q&&q!==p?NM[q.t].toLowerCase()+' ':''}${nameSq(a.t)}`}
+function play(a){H.push({S,logs:logs.slice()});const who=S.turn;logs.push({t:(who=='w'?'○ ':'● ')+describe(S,a),a:a.k=='a'});
+ fx=a.k=='a'?a.t:-1;S=finish(apply(S,a));sel=-1;mode='m';render();
+ if(vsAI&&S.turn=='b'&&legalCache.length)setTimeout(ai,350)}
+function ai(){if(phase!='game'||!vsAI||S.turn!='b'||!legal(S).length)return;busy=true;render();setTimeout(()=>{const a=aiMove(S);busy=false;if(a){logs.push({t:'● '+describe(S,a),a:a.k=='a'});fx=a.k=='a'?a.t:-1;S=finish(apply(S,a))}render()},30)}
+const TAGN={hex:'хекс',stone:'камень',chrono:'хроно',stun:'стан'};
+
+function render(){legalCache=legal(S);const chk=inCheck(S,S.turn),ks=kingSq(S,S.turn);
+ const mine=sel>=0?legalCache.filter(a=>a.f==sel):[];const mv=mine.filter(a=>a.k=='m'),ab=mine.filter(a=>a.k=='a');
+ const tg=new Set((mode=='a'?ab:mv).map(a=>a.t));
+ const aoe=new Set();if(mode=='a'&&sel>=0){const id=S.ab[S.turn][S.b[sel].t],R={gaze:2,chrono:1,ravage:1}[id];if(R)S.b.forEach((q,j)=>{if(q&&q.c!=S.turn&&q.t!='k'&&cheb(sel,j)<=R)aoe.add(j)})}
+ const L=S.last;let h='';
+ for(let i=0;i<64;i++){const[r,f]=rc(i),p=S.b[i],cl=['sq'];if((r+f)%2)cl.push('d');
+  if(L&&(L.f==i||L.t==i))cl.push('last');if(i==sel)cl.push('sel');if(chk&&i==ks)cl.push('chk');if(i==fx)cl.push('fx');if(aoe.has(i))cl.push('aoe');
+  if(tg.has(i))cl.push(mode=='a'?'ab':p?'cap':'mv');
+  let inner='';if(f==0)inner+=`<span class="co r">${8-r}</span>`;if(r==7)inner+=`<span class="co f">${'abcdefgh'[f]}</span>`;
+  if(p){inner+=`<span class="pc ${p.c} ${p.st}">${GL[p.t]}︎</span>`;if(p.s)inner+=`<span class="tag ${p.st}">${TAGN[p.st]} ${p.s}</span>`}
+  const lbl=(p?(p.c=='w'?'белый ':'чёрный ')+NM[p.t].toLowerCase()+' ':'')+nameSq(i);
+  h+=`<button class="${cl.join(' ')}" data-i="${i}" aria-label="${lbl}">${inner}</button>`}
+ $('board').innerHTML=h;fx=-1;
+ for(const c of['w','b']){const el=$(c=='w'?'pw':'pb');el.classList.toggle('act',S.turn==c&&legalCache.length>0);
+  el.innerHTML=`<h2>${SIDE[c]} <small>${c=='w'?'белые':'чёрные'}${vsAI&&c=='b'?' · компьютер':''}</small></h2><div style="display:flex;justify-content:space-between;color:var(--mut);font-size:14px;margin-top:6px"><span>Мана${S.sil[c]?' · <b style="color:var(--dire)">безмолвие</b>':''}</span><b style="color:var(--mana)">${S.mana[c]} / 10</b></div><div class="mana">${Array.from({length:10},(_,k)=>`<i class="${k<S.mana[c]?'on':''}"></i>`).join('')}</div>`}
+ let st;if(!legalCache.length)st=chk?`Мат! Победили ${SIDE[opp(S.turn)]}`:'Пат — ничья';else if(busy)st='Компьютер думает…';else st=`Ход: ${SIDE[S.turn]}${chk?' — шах!':''}`;
+ $('status').textContent=st;
+ const info=$('info');
+ if(sel<0){info.innerHTML=`<h3>Выберите фигуру</h3><p>Нажмите на свою фигуру, чтобы увидеть ходы и её умение.</p><p class="ref">Пунктирные круги — цели умения, точки — обычные ходы.</p>`}
+ else{const p=S.b[sel],A=AB[S.ab[p.c][p.t]],can=ab.length>0;let why='';
+  if(p.s)why='Фигура оглушена.';else if(S.sil[p.c])why='Безмолвие: умения недоступны в этот ход.';else if(S.mana[p.c]<A.c)why=`Не хватает маны: нужно ${A.c}.`;else if(!can)why='Сейчас нет подходящих целей.';
+  info.innerHTML=`<p class="ref">${NM[p.t]} ${nameSq(sel)}</p><h3>${A.n} <span class="cost">· ${A.c} маны</span></h3><p>${A.d}</p><p class="ref">Отсылка: ${A.h}</p>${why?`<p style="color:var(--dire)">${why}</p>`:''}<button class="cast ${mode=='a'?'on':''}" id="cast" ${can?'':'disabled'}>${mode=='a'?(A.s?'Нажмите на эту фигуру, чтобы применить':'Выберите цель · отмена'):'Применить умение (Q)'}</button>`;
+  const cb=$('cast');if(cb)cb.onclick=toggleAb}
+ $('log').innerHTML=logs.map(l=>`<li class="${l.a?'a':''}"></li>`).join('');
+ [...$('log').children].forEach((li,k)=>li.textContent=logs[k].t);$('log').parentElement.scrollTop=1e6}
+
+function renderRef(){$('abref').innerHTML=`<thead><tr><th></th><th>${SIDE.w}</th><th>${SIDE.b}</th></tr></thead><tbody>`+TYPES.split('').map(t=>`<tr><td class="g">${GL[t]}︎</td>${['w','b'].map(c=>{const A=AB[S.ab[c][t]];return`<td><b>${A.n}</b> · ${A.c} маны<small>${A.d}</small></td>`}).join('')}</tr>`).join('')+'</tbody>'}
+function renderAll(){const g=phase=='game';show($('draft'),!g);show(document.querySelector('main.wrap'),g);show($('refband'),g);show($('undo'),g);
+ if(g){renderRef();render();if(vsAI&&S.turn=='b')setTimeout(ai,300)}else renderDraft()}
+
+function toggleAb(){if(sel<0)return;const ab=legalCache.filter(a=>a.f==sel&&a.k=='a');if(!ab.length)return;mode=mode=='a'?'m':'a';render()}
+$('board').onclick=e=>{const b=e.target.closest('.sq');if(!b||busy||!legalCache.length)return;if(vsAI&&S.turn=='b')return;const i=+b.dataset.i,p=S.b[i];
+ if(sel>=0){const a=legalCache.find(x=>x.f==sel&&x.t==i&&x.k==(mode=='a'?'a':'m'));if(a)return play(a)}
+ if(p&&p.c==S.turn&&i!=sel){sel=i;mode='m'}else{sel=-1;mode='m'}render()};
+document.onkeydown=e=>{if(phase!='game')return;if('qQйЙ'.includes(e.key))toggleAb();if(e.key=='Escape'){sel=-1;mode='m';render()}};
+$('undo').onclick=()=>{if(busy||!H.length)return;const h=H.pop();S=h.S;logs=h.logs;sel=-1;mode='m';render();if(vsAI&&S.turn=='b')setTimeout(ai,300)};
+$('new').onclick=()=>{busy=false;newDraft()};
+function setMode(a){vsAI=a;$('m2').classList.toggle('on',!a);$('mai').classList.toggle('on',a);if(phase=='draft'){renderDraft();aiDraftLater()}else{render();if(a&&S.turn=='b')setTimeout(ai,300)}}
+$('m2').onclick=()=>setMode(false);$('mai').onclick=()=>setMode(true);
+newDraft();
+}
+</script>
+</body>
+</html>
