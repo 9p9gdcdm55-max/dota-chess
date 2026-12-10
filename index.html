@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Шахматы с умениями</title>
-<meta name="claude:search" content="Браузерные шахматы с разбором партии после игры (ошибки, лучшие ходы, советы с учётом умений), сокровищницей скинов (монеты за победы над компьютером, сундук с редкостями как в Dota 2), скинами фигур (сияние, бездна, пламя, природа, лёд, пустота), онлайн-рейтингом, рангами, анимированными эффектами умений и драфтом умений в духе Dota 2: стороны банят и выбирают умения из пула (блинк, хекс, хук, хроносфера, выстрел и другие) и назначают их фигурам. Умения тратят ману, которая копится каждый ход и за взятия. Играть можно вдвоём за одним экраном или против компьютера. Тёмная каменная арена с зелёной и красной сторонами.">
+<meta name="claude:search" content="Браузерные шахматы с анимированной заставкой, разбором партии после игры (ошибки, лучшие ходы, советы с учётом умений), сокровищницей скинов (монеты за победы над компьютером, сундук с редкостями как в Dota 2), скинами фигур (сияние, бездна, пламя, природа, лёд, пустота), онлайн-рейтингом, рангами, анимированными эффектами умений и драфтом умений в духе Dota 2: стороны банят и выбирают умения из пула (блинк, хекс, хук, хроносфера, выстрел и другие) и назначают их фигурам. Умения тратят ману, которая копится каждый ход и за взятия. Играть можно вдвоём за одним экраном или против компьютера. Тёмная каменная арена с зелёной и красной сторонами.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Philosopher:wght@400;700&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Forum&family=Philosopher:ital,wght@0,400;0,700;1,400&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: arena game, dramatic but readable
    IDEA: an ancient stone battlefield between two sides, light (green) and dark (red)
@@ -24,6 +24,51 @@ button:focus-visible{outline:3px solid var(--mana);outline-offset:2px}
 </style>
 </head>
 <body>
+<style>
+#intro{position:fixed;inset:0;z-index:100;overflow:hidden;background:radial-gradient(ellipse at 22% 55%,#1f5a2c 0%,transparent 45%),radial-gradient(ellipse at 78% 55%,#6a1d16 0%,transparent 45%),#07080b;color:#f2ead9;display:grid;place-items:center;transition:opacity .8s ease,transform .8s ease}
+#intro.out{opacity:0;transform:scale(1.08);pointer-events:none}
+#embers{position:absolute;inset:0;width:100%;height:100%}
+.floor{position:absolute;left:-50%;right:-50%;bottom:-10%;height:62%;background:repeating-conic-gradient(#d6c7a114 0 25%,#0000 0 50%) 0 0/90px 90px;transform:perspective(500px) rotateX(62deg);transform-origin:50% 100%;mask:linear-gradient(transparent,#000 40%);-webkit-mask:linear-gradient(transparent,#000 40%);animation:floor 9s linear infinite,fadein 1.6s ease both}
+@keyframes floor{to{background-position:0 90px}}
+@keyframes fadein{from{opacity:0}}
+.ihero{position:absolute;bottom:14%;width:min(34vw,330px);aspect-ratio:1;background-repeat:no-repeat;background-size:266.667%;background-position:50% 49.7%;animation:rise 1.4s cubic-bezier(.2,.9,.25,1) both,bob 4s ease-in-out 1.4s infinite}
+.ihero.l{left:max(1vw,calc(50% - 600px));filter:drop-shadow(0 0 28px #ffd76a) drop-shadow(0 0 60px #3e9b4f);animation-delay:.25s,1.65s}
+.ihero.r{right:max(1vw,calc(50% - 600px));filter:drop-shadow(0 0 28px #a274ff) drop-shadow(0 0 60px #c4392b);animation-delay:.55s,1.95s}
+@keyframes rise{from{opacity:0;transform:translateY(140px) scale(.85)}to{opacity:1;transform:none}}
+@keyframes bob{50%{transform:translateY(-12px)}}
+.clash{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:#fff;box-shadow:0 0 60px 30px #f3d35a,0 0 140px 80px #ffffff40;opacity:0;animation:clash 1.2s ease-out .9s both}
+@keyframes clash{0%{opacity:0;transform:scale(.2)}20%{opacity:1;transform:scale(1.6)}100%{opacity:0;transform:scale(5)}}
+.ititle{position:relative;z-index:2;text-align:center;padding:0 16px;margin-top:-8vh}
+.ititle h1{font:400 clamp(52px,12vw,150px)/.95 Forum,"Philosopher",Georgia,serif;letter-spacing:.06em;margin:0;color:#e2b54a;text-shadow:0 4px 24px #000}
+.ititle h1 span{display:inline-block;opacity:0;background:linear-gradient(100deg,#9a6b1c 0%,#ffe9a8 35%,#fff6d0 50%,#e2b54a 62%,#9a6b1c 100%) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;animation:letter .9s cubic-bezier(.2,.8,.2,1) both,shine 4s linear 2.4s infinite}
+.ititle h1{filter:drop-shadow(0 4px 16px #000c) drop-shadow(0 0 30px #f3d35a44)}
+@keyframes letter{from{opacity:0;transform:translateY(30px) scale(1.4);filter:blur(12px)}to{opacity:1;transform:none;filter:none}}
+@keyframes shine{to{background-position:-300% 0}}
+.ititle .sub{font:italic 400 clamp(22px,4vw,40px) Philosopher,Georgia,serif;color:#e8dcc4;margin:6px 0 0;opacity:0;animation:fadeup 1s ease 1.7s both}
+.ititle .itag{font:16px "PT Sans",sans-serif;color:#b8ae9c;margin:14px 0 0;opacity:0;animation:fadeup 1s ease 2s both}
+.ititle .itag i{font-style:normal;color:#f3d35a;margin:0 8px}
+@keyframes fadeup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.enter{margin-top:30px;min-height:56px;padding:0 38px;border-radius:999px;border:1px solid #f3d35a;background:linear-gradient(#f3d35a,#c9922a);color:#1a1205;font:700 20px Philosopher,serif;letter-spacing:.04em;cursor:pointer;box-shadow:0 0 0 0 #f3d35a88;opacity:0;animation:fadeup .8s ease 2.4s both,pulse 2.2s ease-in-out 3.2s infinite}
+.enter:focus-visible{outline:3px solid #fff;outline-offset:4px}
+@keyframes pulse{50%{box-shadow:0 0 0 14px #f3d35a00,0 0 40px #f3d35a66}}
+.skiph{position:absolute;bottom:18px;left:0;right:0;text-align:center;font-size:13px;color:#8a8476;opacity:0;animation:fadeup 1s ease 3s both}
+@media(max-width:640px){.ihero{width:44vw;bottom:8%}.ihero.l{left:-4vw}.ihero.r{right:-4vw}.ititle{margin-top:-22vh}}
+@media (prefers-reduced-motion:reduce){#intro *{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}
+</style>
+<div id="intro" role="dialog" aria-label="Заставка">
+  <canvas id="embers" aria-hidden="true"></canvas>
+  <div class="floor" aria-hidden="true"></div>
+  <div class="ihero l" style="background-image:url(art/king_radiant.png)" aria-hidden="true"></div>
+  <div class="ihero r" style="background-image:url(art/king_void.png)" aria-hidden="true"></div>
+  <div class="clash" aria-hidden="true"></div>
+  <div class="ititle">
+    <h1 aria-label="Шахматы"><span style="animation-delay:0.70s">Ш</span><span style="animation-delay:0.81s">А</span><span style="animation-delay:0.92s">Х</span><span style="animation-delay:1.03s">М</span><span style="animation-delay:1.14s">А</span><span style="animation-delay:1.25s">Т</span><span style="animation-delay:1.36s">Ы</span></h1>
+    <p class="sub">с умениями Древних</p>
+    <p class="itag">Драфт<i>◆</i>Умения<i>◆</i>Рейтинг</p>
+    <button class="enter" id="enter">Войти в игру</button>
+  </div>
+  <p class="skiph">Нажмите Enter или пробел</p>
+</div>
 <style>
 .top{padding:20px max(4vw,16px) 8px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;max-width:1240px;margin:0 auto}
 .top h1{font-size:clamp(30px,4vw,44px)}
@@ -1034,6 +1079,20 @@ function setMode(m){if(ON&&!ON.done&&m!='on')return;if(ON)leaveOnline();
  if(phase=='game'&&vsAI!=(m=='ai'))gAI=false;vsAI=m=='ai';if(phase=='lobby'){newDraft();return}
  modeBtns();if(phase=='draft'){renderDraft();aiDraftLater()}else{render();if(vsAI&&S.turn=='b')setTimeout(ai,300)}}
 $('m2').onclick=()=>setMode('2');$('mai').onclick=()=>setMode('ai');$('mon').onclick=()=>setMode('on');
+
+/* ---------- intro ---------- */
+{const it=$('intro'),cv=$('embers'),cx=cv.getContext('2d');let run=true,P=[];
+ const fit=()=>{cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio};fit();addEventListener('resize',fit);
+ const spawn=()=>{const left=Math.random()<.5;return{x:(left?Math.random()*.5:.5+Math.random()*.5)*cv.width,y:cv.height+10,vx:(Math.random()-.5)*.6,vy:-(0.6+Math.random()*1.6)*devicePixelRatio,r:(1+Math.random()*2.4)*devicePixelRatio,c:left?(Math.random()<.5?'255,215,106':'120,220,140'):(Math.random()<.5?'190,140,255':'255,110,60'),l:1}};
+ for(let i=0;i<90;i++){const p=spawn();p.y=Math.random()*cv.height;P.push(p)}
+ const tick=()=>{if(!run)return;cx.clearRect(0,0,cv.width,cv.height);cx.globalCompositeOperation='lighter';
+  for(const p of P){p.x+=p.vx+Math.sin(p.y/60)*.3;p.y+=p.vy;p.l-=.0025;if(p.y<-10||p.l<=0)Object.assign(p,spawn());
+   const g=cx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*4);g.addColorStop(0,`rgba(${p.c},${.9*p.l})`);g.addColorStop(1,`rgba(${p.c},0)`);cx.fillStyle=g;cx.beginPath();cx.arc(p.x,p.y,p.r*4,0,7);cx.fill()}
+  requestAnimationFrame(tick)};
+ if(!RM.matches)tick();
+ const go=()=>{if(it.classList.contains('out'))return;it.classList.add('out');setTimeout(()=>{run=false;it.remove()},850)};
+ $('enter').onclick=go;document.addEventListener('keydown',e=>{if(document.getElementById('intro')&&(e.key=='Enter'||e.key==' ')){e.preventDefault();go()}});
+ setTimeout(()=>$('enter')&&$('enter').focus({preventScroll:true}),2500)}
 newDraft();initOnline();
 
 }
