@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Шахматы с умениями</title>
-<meta name="claude:search" content="Браузерные шахматы с сокровищницей скинов (монеты за победы над компьютером, сундук с редкостями как в Dota 2), скинами фигур (сияние, бездна, пламя, природа, лёд, пустота), онлайн-рейтингом, рангами, анимированными эффектами умений и драфтом умений в духе Dota 2: стороны банят и выбирают умения из пула (блинк, хекс, хук, хроносфера, выстрел и другие) и назначают их фигурам. Умения тратят ману, которая копится каждый ход и за взятия. Играть можно вдвоём за одним экраном или против компьютера. Тёмная каменная арена с зелёной и красной сторонами.">
+<meta name="claude:search" content="Браузерные шахматы с разбором партии после игры (ошибки, лучшие ходы, советы с учётом умений), сокровищницей скинов (монеты за победы над компьютером, сундук с редкостями как в Dota 2), скинами фигур (сияние, бездна, пламя, природа, лёд, пустота), онлайн-рейтингом, рангами, анимированными эффектами умений и драфтом умений в духе Dota 2: стороны банят и выбирают умения из пула (блинк, хекс, хук, хроносфера, выстрел и другие) и назначают их фигурам. Умения тратят ману, которая копится каждый ход и за взятия. Играть можно вдвоём за одним экраном или против компьютера. Тёмная каменная арена с зелёной и красной сторонами.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Philosopher:wght@400;700&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -293,6 +293,30 @@ button:focus-visible{outline:3px solid var(--mana);outline-offset:2px}
 .rt td small{display:block;color:var(--mut)}
 .rt .g{font-size:28px;width:44px}
 </style>
+<style>
+#anal{max-width:1240px;margin:0 auto;padding:16px max(4vw,16px) 8px}
+.antop{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end}
+.antop h2{font-size:28px}
+.acc{display:grid;justify-items:end}.acc b{font:700 44px/1 Philosopher,serif;color:var(--mana)}.acc span{color:var(--mut);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chips span{padding:4px 10px;border-radius:20px;border:1px solid var(--line);border-left:5px solid var(--c);font-size:14px;background:var(--card)}
+.strip2{display:flex;align-items:flex-end;gap:3px;min-height:56px;margin:12px 0;padding:6px;border-radius:10px;background:var(--card);border:1px solid var(--line);overflow-x:auto}
+.mv{flex:1 0 9px;max-width:22px;min-height:10px;border:0;border-radius:3px;background:var(--c);padding:0;opacity:.75}
+.mv.on{opacity:1;outline:3px solid var(--ink);outline-offset:1px}
+.angrid{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:760px){.angrid{grid-template-columns:minmax(0,1fr)}}
+.mini{position:relative;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);aspect-ratio:1;border-radius:8px;overflow:hidden;box-shadow:0 6px 20px #0004}
+.mini .mb{background:var(--lt);display:grid;place-items:center}.mini .mb.d{background:var(--dk)}
+.mini .pc{font-size:clamp(18px,4.2vw,36px)}
+.mini svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ancard{padding:16px;border-radius:14px;background:var(--card);border:1px solid var(--line);border-top:6px solid var(--c)}
+.ancard h3{font-size:24px;margin:4px 0}.ancard p{margin:6px 0}
+.tagc{font-weight:700;color:var(--c)}
+.tip{margin-top:10px;padding:10px 12px;border-radius:10px;background:light-dark(#eef4ff,#1c2638);border-left:4px solid var(--mana)}
+.tip b{display:block;margin-bottom:2px}
+.anbtn{width:100%;min-height:48px;margin-top:8px;border-radius:10px;border:0;background:#f3d35a;color:#1a1a1a;font-weight:700;font-size:17px}
+</style>
+<section id="anal" class="hide" aria-label="Разбор партии"></section>
 <section class="ref-band hide" id="refband">
   <h2>Умения сторон</h2>
   <p>Ход — это либо обычный шахматный ход, либо умение. В начале у каждой стороны 2 маны, каждый ход даёт +1, каждое взятие ещё +1 (максимум 10). Оглушённая фигура не ходит, не колдует и не бьёт, поэтому не даёт шах. Короля нельзя оглушить, притянуть, оттолкнуть или убить умением. Умение не может оставить вашего короля под шахом. Клавиши: Q — умение, Esc — снять выбор.</p>
@@ -504,15 +528,15 @@ function fxCast(s,a){if(RM.matches)return;const svg=$('fxl');G=mk('g',{},svg);se
  label(x,y,AB[id].n,col)}
 
 /* ---------- game ---------- */
-function startGame(){S=init({w:{...D.ab.w},b:{...D.ab.b}});gRew=false;gUndo=false;gAI=vsAI;H=[];logs=[];sel=-1;mode='m';busy=false;phase='game';renderAll()}
+function startGame(){S=init({w:{...D.ab.w},b:{...D.ab.b}});REC=[];AN=null;gRew=false;gUndo=false;gAI=vsAI;H=[];logs=[];sel=-1;mode='m';busy=false;phase='game';renderAll()}
 function describe(s,a){const p=s.b[a.f];if(a.k=='m')return`${NM[p.t]} ${nameSq(a.f)}${a.cap?'×':'→'}${nameSq(a.t)}`;
  const id=s.ab[p.c][p.t],A=AB[id];if(A.s)return`${NM[p.t]} ${nameSq(a.f)}: ${A.n}`;
  const q=s.b[a.t];return`${NM[p.t]} ${nameSq(a.f)}: ${A.n} → ${q&&q!==p?NM[q.t].toLowerCase()+' ':''}${nameSq(a.t)}`}
-function play(a){H.push({S,logs:logs.slice()});const who=S.turn;logs.push({t:(who=='w'?'○ ':'● ')+describe(S,a),a:a.k=='a'});
+function play(a){H.push({S,logs:logs.slice(),rec:REC.length});const who=S.turn;REC.push({s:S,a,by:who});logs.push({t:(who=='w'?'○ ':'● ')+describe(S,a),a:a.k=='a'});
  if(a.k=='a')fxCast(S,a);fx=a.k=='a'?a.t:-1;S=finish(apply(S,a));sel=-1;mode='m';render();
  if(ON){push({k:a.k,f:a.f,t:a.t,d:a.d,by:who});return}
  if(vsAI&&S.turn=='b'&&legalCache.length)setTimeout(ai,350)}
-function ai(){if(phase!='game'||!vsAI||S.turn!='b'||!legal(S).length)return;busy=true;render();setTimeout(()=>{const a=aiMove(S);busy=false;if(a){logs.push({t:'● '+describe(S,a),a:a.k=='a'});if(a.k=='a')fxCast(S,a);fx=a.k=='a'?a.t:-1;S=finish(apply(S,a))}render()},30)}
+function ai(){if(phase!='game'||!vsAI||S.turn!='b'||!legal(S).length)return;busy=true;render();setTimeout(()=>{const a=aiMove(S);busy=false;if(a){REC.push({s:S,a,by:'b'});logs.push({t:'● '+describe(S,a),a:a.k=='a'});if(a.k=='a')fxCast(S,a);fx=a.k=='a'?a.t:-1;S=finish(apply(S,a))}render()},30)}
 const TAGN={hex:'хекс',stone:'камень',chrono:'хроно',stun:'стан'};
 
 function render(){legalCache=legal(S);const chk=inCheck(S,S.turn),ks=kingSq(S,S.turn);
@@ -534,7 +558,9 @@ function render(){legalCache=legal(S);const chk=inCheck(S,S.turn),ks=kingSq(S,S.
  let st;if(!legalCache.length)st=chk?`Мат! Победили ${ON?ON.names[opp(S.turn)]:SIDE[opp(S.turn)]}`:'Пат — ничья';else if(busy)st='Компьютер думает…';else if(ON)st=(S.turn==ON.color?'Ваш ход':'Ход соперника')+(chk?' — шах!':'');else st=`Ход: ${SIDE[S.turn]}${chk?' — шах!':''}`;
  $('status').textContent=st;onlineCheckEnd(chk);aiReward(chk);
  const info=$('info');
- if(sel<0){info.innerHTML=`<h3>Выберите фигуру</h3><p>Нажмите на свою фигуру, чтобы увидеть ходы и её умение.</p><p class="ref">Пунктирные круги — цели умения, точки — обычные ходы.</p>`+timeoutHtml();bindTimeout()}
+ const over=!legalCache.length||(ON&&ON.done);
+ if(over&&sel<0){info.innerHTML=`<h3>Партия окончена</h3><p>Посмотрите разбор: где были ошибки, что ответил бы соперник и как этого избежать — с учётом умений.</p>${REC.length?`<button class="anbtn" id="anbtn">${AN?'Разбор ниже ↓':'Разбор партии'}</button>`:'<p class="ref">Ходов для разбора нет.</p>'}`;const ab=$('anbtn');if(ab)ab.onclick=()=>{if(AN)$('anal').scrollIntoView({behavior:'smooth'});else runAnalysis()}}
+ else if(sel<0){info.innerHTML=`<h3>Выберите фигуру</h3><p>Нажмите на свою фигуру, чтобы увидеть ходы и её умение.</p><p class="ref">Пунктирные круги — цели умения, точки — обычные ходы.</p>`+timeoutHtml();bindTimeout()}
  else{const p=S.b[sel],A=AB[S.ab[p.c][p.t]],can=ab.length>0;let why='';
   if(p.s)why='Фигура оглушена.';else if(S.sil[p.c])why='Безмолвие: умения недоступны в этот ход.';else if(S.mana[p.c]<A.c)why=`Не хватает маны: нужно ${A.c}.`;else if(!can)why='Сейчас нет подходящих целей.';
   info.innerHTML=`<p class="ref">${NM[p.t]} ${nameSq(sel)}</p><h3>${A.n} <span class="cost">· ${A.c} маны</span></h3><p>${A.d}</p><p class="ref">Отсылка: ${A.h}</p>${why?`<p style="color:var(--dire)">${why}</p>`:''}<button class="cast ${mode=='a'?'on':''}" id="cast" ${can?'':'disabled'}>${mode=='a'?(A.s?'Нажмите на эту фигуру, чтобы применить':'Выберите цель · отмена'):'Применить умение (Q)'}</button>`;
@@ -543,7 +569,7 @@ function render(){legalCache=legal(S);const chk=inCheck(S,S.turn),ks=kingSq(S,S.
  [...$('log').children].forEach((li,k)=>li.textContent=logs[k].t);$('log').parentElement.scrollTop=1e6}
 
 function renderRef(){$('abref').innerHTML=`<thead><tr><th></th><th>${SIDE.w}</th><th>${SIDE.b}</th></tr></thead><tbody>`+TYPES.split('').map(t=>`<tr><td class="g">${GL[t]}︎</td>${['w','b'].map(c=>{const A=AB[S.ab[c][t]];return`<td><b>${A.n}</b> · ${A.c} маны<small>${A.d}</small></td>`}).join('')}</tr>`).join('')+'</tbody>'}
-function renderAll(){const g=phase=='game',lob=phase=='lobby';show($('lobby'),lob);show($('draft'),phase=='draft');show(document.querySelector('main.wrap'),g);show($('refband'),g);show($('undo'),g&&!ON);show($('new'),!ON&&!lob);show($('resign'),!!ON&&!ON.done);modeBtns();if(lob){renderLobby();return}
+function renderAll(){const g=phase=='game',lob=phase=='lobby';show($('anal'),g&&!!AN);show($('lobby'),lob);show($('draft'),phase=='draft');show(document.querySelector('main.wrap'),g);show($('refband'),g);show($('undo'),g&&!ON);show($('new'),!ON&&!lob);show($('resign'),!!ON&&!ON.done);modeBtns();if(lob){renderLobby();return}
  if(g){renderRef();render();if(vsAI&&S.turn=='b')setTimeout(ai,300)}else{renderDraft();if(ON)$('dsub').insertAdjacentHTML('beforeend',timeoutHtml()),bindTimeout()}}
 
 function toggleAb(){if(sel<0)return;const ab=legalCache.filter(a=>a.f==sel&&a.k=='a');if(!ab.length)return;mode=mode=='a'?'m':'a';render()}
@@ -551,8 +577,107 @@ $('board').onclick=e=>{const b=e.target.closest('.sq');if(!b||busy||!legalCache.
  if(sel>=0){const a=legalCache.find(x=>x.f==sel&&x.t==i&&x.k==(mode=='a'?'a':'m'));if(a)return play(a)}
  if(p&&p.c==S.turn&&i!=sel){sel=i;mode='m'}else{sel=-1;mode='m'}render()};
 document.onkeydown=e=>{if(phase!='game')return;if('qQйЙ'.includes(e.key))toggleAb();if(e.key=='Escape'){sel=-1;mode='m';render()}};
-$('undo').onclick=()=>{if(busy||!H.length)return;gUndo=true;const h=H.pop();S=h.S;logs=h.logs;sel=-1;mode='m';render();if(vsAI&&S.turn=='b')setTimeout(ai,300)};
+$('undo').onclick=()=>{if(busy||!H.length)return;gUndo=true;const h=H.pop();S=h.S;logs=h.logs;REC.length=h.rec??REC.length;AN=null;show($('anal'),false);sel=-1;mode='m';render();if(vsAI&&S.turn=='b')setTimeout(ai,300)};
 $('new').onclick=()=>{busy=false;newDraft()};
+/* ---------- post-game analysis ---------- */
+let REC=[],AN=null,anSel=0,anBusy=false;
+const ABTIP={
+ hook:'Хук притягивает первую фигуру на линии, если до неё 2 клетки и больше. Не оставляйте ценные фигуры на открытой вертикали или горизонтали с фигурой соперника, у которой есть Хук, или перекрывайте линию.',
+ snipe:'Выстрел убивает первую фигуру на любой линии в пределах 4 клеток. Держите ценные фигуры вне этих линий или ставьте между ними свою фигуру-щит.',
+ hex:'Хекс выключает фигуру на 2 хода: она не ходит и не защищает соседей. Не стройте защиту на одной фигуре, если у соперника есть мана на Хекс.',
+ gaze:'Каменный взгляд оглушает всё в радиусе 2 — защита рядом с вражеской фигурой исчезает. Не держите фигуры кучей возле неё.',
+ chrono:'Хроносфера замораживает соседей на 2 хода. Не подходите вплотную к фигуре с Хроносферой, пока у соперника 6+ маны.',
+ ravage:'Сокрушение оглушает всех соседей. Защищающие фигуры рядом с ней на ход перестают защищать.',
+ force:'Толчок выбивает фигуру с поля. Не опирайтесь на позицию, которую можно разрушить одним толчком.',
+ swap:'Обмен телепортирует фигуру на место союзника. Учитывайте, куда фигуры соперника могут попасть через Обмен.',
+ blink:'Блинк переносит фигуру на 3 клетки в любую сторону. Считайте клетки, с которых она может атаковать после прыжка.',
+ prophet:'Призыв переносит фигуру куда угодно. Если у соперника есть Призыв и мана, любая незащищённая фигура под угрозой.',
+ tp:'Телепорт ставит фигуру рядом с королём — внезапная атака или защита.',
+ charge:'Рывок перепрыгивает фигуры на 2 клетки вперёд — пешка может появиться там, где вы её не ждёте.',
+ silence:'Безмолвие отключило ваши умения на ход. Не стройте план, который держится на умении следующего хода.',
+ burn:'Сжигание маны отняло 3 маны. Не копите ману ради одного дорогого умения, если у соперника есть сжигание.'};
+const sideName=c=>ON?(ON.names[c]||SIDE[c]):SIDE[c];
+const sqn=nameSq;
+function abOf(s,a){const p=s.b[a.f];return a.k=='a'&&p?s.ab[p.c][p.t]:null}
+function matOf(s,c){let v=0;s.b.forEach(p=>{if(p&&p.c==c)v+=V[p.t]});return v}
+
+const ACC={p:'пешку',n:'коня',b:'слона',r:'ладью',q:'ферзя',k:'короля'};
+const isCap=(s,x)=>(x.k=='m'&&s.b[x.t]&&s.b[x.t].c!=s.turn)||(x.k=='m'&&s.b[x.f]&&s.b[x.f].t=='p'&&x.t==s.ep)||(x.k=='a'&&abOf(s,x)=='snipe');
+function qLeaf(s2,me){let best=evalS(s2,me);const L=s2.last;if(!L||!L.cap||s2.turn!=me)return best;
+ for(const c of legal(s2)){if(!isCap(s2,c))continue;const s3=finish(apply(s2,c));let v=evalS(s3,me);
+  for(const d of legal(s3)){if(!isCap(s3,d))continue;const w=evalS(finish(apply(s3,d)),me);if(w<v)v=w}
+  if(v>best)best=v}
+ return best}
+function scoreActions(s){const me=s.turn,acts=legal(s),out=[];
+ for(const a of acts){const s1=finish(apply(s,a)),rs=legal(s1);let v,rep=null;
+  if(!rs.length)v=inCheck(s1,s1.turn)?1000:0;
+  else{v=1e9;for(const b of rs){const s2=finish(apply(s1,b));let w=evalS(s2,me);if(w<v&&!legal(s2).length&&inCheck(s2,me))w=-1000;else if(w<v+3)w=qLeaf(s2,me);if(w<v){v=w;rep=b}}}
+  out.push({a,v,rep})}
+ out.sort((x,y)=>y.v-x.v);return out}
+const same=(x,y)=>x&&y&&x.k==y.k&&x.f==y.f&&x.t==y.t&&(x.d??-1)==(y.d??-1);
+
+function explain(s,a,pv,best,rep){const me=s.turn,op=opp(me),loss=best.v-pv,p=s.b[a.f],lines=[],tips=[];let motif=null;
+ const s1=finish(apply(s,a));
+ if(pv<=-900){lines.push('После этого хода соперник ставит мат.');motif='мат';tips.push('Перед каждым ходом проверяйте, какие шахи и умения есть у соперника против вашего короля.')}
+ if(rep&&pv>-900){const rp=s1.b[rep.f],rid=abOf(s1,rep),s2=apply(s1,rep),lost=matOf(s1,me)-matOf(s2,me);
+  const repTxt=describe(s1,rep);
+  if(rid){const stn=s2.b.map((q,j)=>q&&q.c==me&&q.s&&!(s1.b[j]&&s1.b[j].s)?`${NM[q.t].toLowerCase()} ${sqn(j)}`:null).filter(Boolean);lines.push(`Сильнейший ответ соперника — умение: ${repTxt}.`+(stn.length?` Оглушены: ${stn.join(', ')}.`:'')+(lost>0?` Вы теряете ${lost} ед. материала.`:''));tips.push(ABTIP[rid]);motif='умение: '+AB[rid].n}
+  else if(lost>0){const cap=s1.b[rep.t];lines.push(`Соперник отвечает ${repTxt} и забирает ${cap?ACC[cap.t]:'фигуру'}.`);
+   const st=cap&&cap.s;motif=st?'оглушённая фигура':'фигура без защиты';
+   tips.push(st?'Оглушённая фигура не может уйти и не защищает — уводите важные фигуры до того, как соперник накопит ману на оглушение.':'Перед ходом проверьте, какие ваши фигуры атакованы и кто их защищает. Ход, который оставляет фигуру под боем без защиты, — самая частая ошибка.')}
+  else lines.push(`Соперник отвечает ${repTxt}.`)}
+ if(a.k=='a'&&loss>=1.2){const id=abOf(s,a);tips.push(`«${AB[id].n}» стоило ${AB[id].c} маны и не принесло выгоды. Иногда сильнее обычный ход, а ману лучше накопить.`);motif=motif||'умение впустую'}
+ if(!same(best.a,a)){const bp=s.b[best.a.f],bid=abOf(s,best.a),bcap=best.a.k=='m'?s.b[best.a.t]:null;
+  let why='';if(best.v>=900)why='это ведёт к мату';else if(bid=='snipe')why=`Выстрел убивает ${ACC[s.b[best.a.t].t]} без риска`;
+  else if(bid)why=`умение «${AB[bid].n}» даёт выгоду`;else if(bcap)why=`забирает ${ACC[bcap.t]}`;else why='сохраняет материал и не оставляет слабостей';
+  lines.push(`Лучше было: ${describe(s,best.a)} — ${why}.`);
+  if(best.v>=900){tips.push('Ищите форсированные ходы: шахи, взятия и умения, особенно когда у соперника мало защитников у короля.');motif=motif||'упущен мат'}
+  else if(bcap&&!motif){motif='упущенное взятие';tips.push('Каждый ход проверяйте, нет ли незащищённых фигур соперника.')}
+  else if(bid&&!motif){motif='упущено умение';tips.push(`Не забывайте про умения: проверяйте, хватает ли маны на «${AB[bid].n}» и есть ли цель.`)}}
+ return{lines,tips:[...new Set(tips)],motif}}
+
+async function runAnalysis(){if(anBusy||!REC.length)return;anBusy=true;
+ const sides=vsAI?['w']:ON?[ON.color]:['w','b'];const moves=REC.map((r,i)=>({...r,i})).filter(r=>sides.includes(r.by));
+ AN={sides,side:sides[0],moves:[],done:false};anSel=0;show($('anal'),true);renderAnal(0,moves.length);$('anal').scrollIntoView({behavior:'smooth',block:'start'});
+ for(let k=0;k<moves.length;k++){const m=moves[k],s=m.s;
+  const sc=scoreActions(s),best=sc[0],pl=sc.find(x=>same(x.a,m.a))||{v:best.v,rep:null};
+  const loss=Math.max(0,Math.min(best.v-pl.v,10)),cls=best.v-pl.v>=3?'blunder':best.v-pl.v>=1.2?'mistake':best.v-pl.v>=.5?'inacc':same(best.a,m.a)||best.v-pl.v<.1?'best':'good';
+  const ex=cls=='best'||cls=='good'?{lines:[],tips:[],motif:null}:explain(s,m.a,pl.v,best,pl.rep);
+  AN.moves.push({n:Math.floor(m.i/2)+1,i:m.i,by:m.by,s,a:m.a,best:best.a,loss,cls,ex,txt:describe(s,m.a),abil:m.a.k=='a'});
+  if(k%2==1||k==moves.length-1){renderAnal(k+1,moves.length);await new Promise(r=>setTimeout(r,0))}}
+ AN.done=true;const firstBad=AN.moves.findIndex(m=>m.cls=='blunder'||m.cls=='mistake');anSel=firstBad>=0?firstBad:0;anBusy=false;renderAnal()}
+
+const CLS={blunder:{n:'Грубая ошибка',c:'#e5484d'},mistake:{n:'Ошибка',c:'#f08c2b'},inacc:{n:'Неточность',c:'#e9c46a'},good:{n:'Хороший ход',c:'#8fb3a0'},best:{n:'Лучший ход',c:'#3e9b4f'}};
+function miniBoard(s,a,b,flip){let h='';for(let dd=0;dd<64;dd++){const i=flip?63-dd:dd,[r,f]=rc(i),p=s.b[i];h+=`<div class="mb ${(r+f)%2?'d':''}">${p?`<span class="pc ${p.c}">${GL[p.t]}︎</span>`:''}</div>`}
+ const xy=i=>{const[r,f]=rc(flip?63-i:i);return[f+.5,r+.5]};
+ const arrow=(x,col)=>{if(!x)return'';const[x1,y1]=xy(x.f),[x2,y2]=xy(x.t);if(x.f==x.t)return`<circle cx="${x1}" cy="${y1}" r=".42" fill="none" stroke="${col}" stroke-width=".12"/>`;
+  return`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width=".16" stroke-linecap="round" marker-end="url(#ah-${col.slice(1)})" opacity=".9"/>`};
+ return`<div class="mini">${h}<svg viewBox="0 0 8 8"><defs>${['e5484d','3e9b4f'].map(c=>`<marker id="ah-${c}" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L10 5L0 10z" fill="#${c}"/></marker>`).join('')}</defs>${same(a,b)?arrow(a,'#3e9b4f'):arrow(b,'#3e9b4f')+arrow(a,'#e5484d')}</svg></div>`}
+
+function renderAnal(done,total){const el=$('anal');if(!AN){el.innerHTML='';return}
+ if(!AN.done){el.innerHTML=`<h2>Разбор партии</h2><p class="ref">Движок проверяет каждый ход и ответы соперника, включая умения… ${done} из ${total}</p><div class="bar" style="background:var(--line)"><i style="width:${total?done/total*100:0}%;background:var(--mana)"></i></div>`;return}
+ const ms=AN.moves.filter(m=>m.by==AN.side);if(!ms.length){el.innerHTML='<h2>Разбор партии</h2><p class="ref">Нет ходов для разбора.</p>';return}
+ const cnt=k=>ms.filter(m=>m.cls==k).length,avg=ms.reduce((t,m)=>t+m.loss,0)/ms.length,acc=Math.round(100*Math.exp(-avg*.55));
+ const motifs={};ms.forEach(m=>{if(m.ex.motif&&(m.cls!='inacc'))motifs[m.ex.motif]=(motifs[m.ex.motif]||0)+1});
+ const top=Object.entries(motifs).sort((x,y)=>y[1]-x[1]).slice(0,3);
+ const idx=Math.min(anSel,ms.length-1),m=ms[idx],flip=m.by=='b';
+ el.innerHTML=`<div class="antop"><div><h2>Разбор партии</h2><p class="ref" style="margin:2px 0 0">${AN.sides.length>1?AN.sides.map(c=>`<button class="btn ${c==AN.side?'on':''}" data-side="${c}">${SIDE[c]}</button>`).join(' '):`Ходы стороны «${sideName(AN.side)}»`}</p></div>
+  <div class="acc"><b>${acc}%</b><span>точность</span></div></div>
+ <div class="chips">${['blunder','mistake','inacc','best'].map(k=>`<span style="--c:${CLS[k].c}"><b>${cnt(k)}</b> ${CLS[k].n.toLowerCase()}</span>`).join('')}<span style="--c:var(--mana)"><b>${ms.filter(x=>x.abil).length}</b> умений</span></div>
+ ${top.length?`<p class="ref" style="margin:8px 0 0">Чаще всего: ${top.map(([k,v])=>`${k} (${v})`).join(', ')}.</p>`:'<p class="ref" style="margin:8px 0 0">Серьёзных ошибок нет — отличная партия.</p>'}
+ <div class="strip2">${ms.map((x,j)=>`<button class="mv ${j==idx?'on':''}" style="--c:${CLS[x.cls].c};height:${10+Math.min(x.loss,6)*7}px" data-j="${j}" title="Ход ${x.n}: ${CLS[x.cls].n}" aria-label="Ход ${x.n}: ${CLS[x.cls].n}"></button>`).join('')}</div>
+ <div class="angrid">${miniBoard(m.s,m.a,m.best,flip)}<div class="ancard" style="--c:${CLS[m.cls].c}">
+  <p class="ref" style="margin:0">Ход ${m.n} · ${sideName(m.by)}</p><h3>${m.txt}</h3><p class="tagc">${CLS[m.cls].n}${m.loss>=.1?` · −${m.loss.toFixed(1)}`:''}</p>
+  ${m.ex.lines.map(t=>`<p>${t}</p>`).join('')}${m.cls=='best'?'<p>Это лучший ход в позиции.</p>':m.cls=='good'?'<p>Хороший ход: разница с лучшим минимальна.</p>':''}
+  ${m.ex.tips.length?`<div class="tip"><b>Как избежать</b>${m.ex.tips.map(t=>`<p>${t}</p>`).join('')}</div>`:''}
+  <p class="ref" style="margin:8px 0 0"><span style="color:#e5484d">Красная стрелка</span> — ваш ход, <span style="color:#3e9b4f">зелёная</span> — лучший.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" id="anprev">← Пред. ошибка</button><button class="btn" id="annext">След. ошибка →</button></div></div></div>`;
+ el.querySelectorAll('.mv').forEach(b=>b.onclick=()=>{anSel=+b.dataset.j;renderAnal()});
+ el.querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>{AN.side=b.dataset.side;anSel=0;renderAnal()});
+ const bad=ms.map((x,j)=>x.cls=='blunder'||x.cls=='mistake'||x.cls=='inacc'?j:-1).filter(j=>j>=0);
+ $('anprev').onclick=()=>{const j=[...bad].reverse().find(j=>j<idx);if(j!=null){anSel=j;renderAnal()}};
+ $('annext').onclick=()=>{const j=bad.find(j=>j>idx);if(j!=null){anSel=j;renderAnal()}}}
+
 /* ---------- skins ---------- */
 const SKINS={classic:{n:'Классика'},'a-radiant':{n:'Сияние · арт'},'a-void':{n:'Бездна · арт'},'a-fire':{n:'Пламя · арт'},'a-nature':{n:'Природа · арт'},'a-ice':{n:'Лёд · арт'},light:{n:'Сияние'},void:{n:'Бездна'},fire:{n:'Пламя'},nature:{n:'Природа'},ice:{n:'Лёд'},cosmos:{n:'Пустота'}};
 const BASE='M22 88 Q22 78 30 75 L70 75 Q78 78 78 88 Q50 95 22 88Z',BODY='M33 75 C35 63 40 55 42 49 L58 49 C60 55 65 63 67 75Z';
@@ -868,7 +993,7 @@ function applyRemote(g,first){if(!ON||g.id!=ON.gid)return;
  if(!d){D={step:0,ban:[],ab:{w:{},b:{}},pend:null};phase='draft'}
  else if(d.ph=='draft'){const same=D&&phase=='draft'&&D.step==d.D.step;D={step:d.D.step,ban:d.D.ban||[],ab:{w:{...(d.D.ab?.w||{})},b:{...(d.D.ab?.b||{})}},pend:same?D.pend:null};phase='draft'}
  else{if(!first&&pph=='game'&&prev&&d.la&&d.la.by!=ON.color&&d.la.k=='a')fxCast(prev,d.la);
-  const moved=!first&&pph=='game'&&d.la&&d.la.by!=ON.color;S=d.S;logs=d.logs||[];phase='game';if(moved){sel=-1;mode='m'}fx=d.la&&d.la.k=='a'?d.la.t:-1}
+  const moved=!first&&pph=='game'&&d.la&&d.la.by!=ON.color;if(moved&&prev)REC.push({s:prev,a:d.la,by:d.la.by});S=d.S;logs=d.logs||[];phase='game';if(moved){sel=-1;mode='m'}fx=d.la&&d.la.k=='a'?d.la.t:-1}
  renderAll()}
 
 async function push(la){if(!ON||ON.done)return;
