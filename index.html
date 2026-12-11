@@ -188,6 +188,10 @@ button:focus-visible{outline:3px solid var(--mana);outline-offset:2px}
 .pc.art .img,.artprev{position:absolute;inset:0;background-repeat:no-repeat;background-size:266.667%;background-position:50% 49.7%;filter:drop-shadow(0 3px 3px #000a)}
 .pc.art .ring{position:absolute;left:24%;right:24%;bottom:1%;height:9%;border:3px solid;border-radius:50%}
 .pc.sv svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 3px #0009);overflow:visible}
+.pc.twin.w .img,.pc.twin.w svg{filter:drop-shadow(0 0 2px #7dff8e) drop-shadow(0 0 6px #3e9b4fcc) drop-shadow(0 3px 3px #000a)}
+.pc.twin.b .img,.pc.twin.b svg{filter:brightness(.5) contrast(1.25) saturate(.85) drop-shadow(0 0 2px #ff5a45) drop-shadow(0 0 6px #e0402fcc) drop-shadow(0 3px 3px #000a);transform:scaleX(-1)}
+.pc.twin .ring{border-width:4px;box-shadow:0 0 6px currentColor}
+.pc.twin.w .ring{color:#3e9b4f}.pc.twin.b .ring{color:#c4392b}
 .sk-light{color:#fffaf0!important;text-shadow:0 0 1px #6b5413,0 0 8px #ffd76a,0 2px 3px #0008!important}
 .sk-void{color:#2a2142!important;text-shadow:0 0 1px #d6b8ff,0 0 9px #8a4dff,0 2px 3px #0008!important}
 .sk-fire{color:#2a1510!important;text-shadow:0 0 1px #ffc060,0 0 10px #ff5a1a,0 2px 3px #0008!important}
@@ -961,9 +965,9 @@ const saveSK=()=>{try{localStorage.setItem('chess-skins',JSON.stringify(SK))}cat
 function sideSkin(c){let k,mine=true;if(ON){if(c==ON.color)k=SK.me;else{k=ON.skins&&ON.skins[c];mine=false}}else if(vsAI)k=c=='w'?SK.me:'classic';else k=c=='w'?SK.me:SK.guest;if(!SKINS[k])return'classic';return mine&&!owns(k)?'classic':k}
 const TEAMC={w:'#3e9b4f',b:'#c4392b'};
 const PNAME={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
-function pieceHtml(p){const s=sideSkin(p.c);
- if(s.startsWith('a-'))return`<span class="pc art ${p.c} ${p.st}"><i class="ring" style="border-color:${TEAMC[p.c]}"></i><i class="img" style="background-image:url(art/${PNAME[p.t]}_${s.slice(2)}.png)"></i></span>`;
- if(s!='classic')return`<span class="pc sv ${p.c} ${p.st}"><svg viewBox="0 0 100 100"><ellipse cx="50" cy="91" rx="27" ry="5" fill="none" stroke="${TEAMC[p.c]}" stroke-width="3"/><use href="#sk-${s}-${p.t}"/></svg></span>`;
+function pieceHtml(p){const s=sideSkin(p.c),tw=s!='classic'&&s==sideSkin(p.c=='w'?'b':'w')?' twin':'';
+ if(s.startsWith('a-'))return`<span class="pc art${tw} ${p.c} ${p.st}"><i class="ring" style="border-color:${TEAMC[p.c]}"></i><i class="img" style="background-image:url(art/${PNAME[p.t]}_${s.slice(2)}.png)"></i></span>`;
+ if(s!='classic')return`<span class="pc sv${tw} ${p.c} ${p.st}"><svg viewBox="0 0 100 100"><ellipse cx="50" cy="91" rx="27" ry="5" fill="none" stroke="${TEAMC[p.c]}" stroke-width="3"/><use href="#sk-${s}-${p.t}"/></svg></span>`;
  return`<span class="pc ${p.c} ${p.st} ${s!='classic'?'sk-'+s:''}">${GL[p.t]}︎</span>`}
 const SKROW={me:['Ваш скин','w','Только на ваших фигурах. Онлайн его видит и соперник.'],guest:['Второй игрок','b','Только в режиме «Вдвоём», для фигур Тьмы.']};
 function renderSkins(){$('skp').innerHTML=['me','guest'].map(c=>`<div class="skrow"><b>${SKROW[c][0]}<small style="display:block;font-weight:400;font-size:12px;opacity:.7;max-width:160px">${SKROW[c][2]}</small></b><div class="skopts">${Object.keys(SKINS).map(k=>`<button class="skopt ${SK[c]==k?'on':''} ${owns(k)?'':'locked'}" ${IRAR[k]?`data-r style="--rc:${RAR[IRAR[k]].c}"`:''} ${owns(k)?'':'disabled title="Можно получить в Сокровищнице"'} data-c="${c}" data-k="${k}" aria-pressed="${SK[c]==k}"><span class="skprev">${k=='classic'?`<span class="pc ${SKROW[c][1]}" style="font-size:40px">${GL.n}︎</span>`:k.startsWith('a-')?`<i class="artprev" style="background-image:url(art/knight_${k.slice(2)}.png)"></i>`:`<svg viewBox="0 0 100 100"><use href="#sk-${k}-n"/></svg>`}</span>${SKINS[k].n}</button>`).join('')}</div></div>`).join('')+'<p class="ref" style="margin:8px 0 0">Закрытые скины выпадают из сундука в Сокровищнице. Цветное кольцо под фигурой показывает сторону: зелёное — Свет, красное — Тьма. Против компьютера его фигуры всегда в классике.</p>'}
