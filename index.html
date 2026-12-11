@@ -956,15 +956,18 @@ ${['light','void','fire','nature','ice','cosmos'].map(k=>'nbrqk'.split('').map(t
 </defs></svg>`;
 document.body.insertAdjacentHTML('afterbegin',GEN);
 
-let SK={w:'classic',b:'classic'};try{const v=JSON.parse(localStorage.getItem('chess-skins')||'null');if(v&&SKINS[v.w]&&SKINS[v.b])SK=v}catch(e){}
+let SK={me:'classic',guest:'classic'};try{const v=JSON.parse(localStorage.getItem('chess-skins')||'null');if(v){SK.me=SKINS[v.me]?v.me:SKINS[v.w]?v.w:'classic';SK.guest=SKINS[v.guest]?v.guest:SKINS[v.b]?v.b:'classic'}}catch(e){}
+const saveSK=()=>{try{localStorage.setItem('chess-skins',JSON.stringify(SK))}catch(e){}if(typeof pushSkin=='function')pushSkin()};
+function sideSkin(c){let k;if(ON)k=c==ON.color?SK.me:(ON.skins&&ON.skins[c]);else if(vsAI)k=c=='w'?SK.me:'classic';else k=c=='w'?SK.me:SK.guest;return SKINS[k]?k:'classic'}
 const TEAMC={w:'#3e9b4f',b:'#c4392b'};
 const PNAME={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
-function pieceHtml(p){const s=SK[p.c];
+function pieceHtml(p){const s=sideSkin(p.c);
  if(s.startsWith('a-'))return`<span class="pc art ${p.c} ${p.st}"><i class="ring" style="border-color:${TEAMC[p.c]}"></i><i class="img" style="background-image:url(art/${PNAME[p.t]}_${s.slice(2)}.png)"></i></span>`;
  if(s!='classic')return`<span class="pc sv ${p.c} ${p.st}"><svg viewBox="0 0 100 100"><ellipse cx="50" cy="91" rx="27" ry="5" fill="none" stroke="${TEAMC[p.c]}" stroke-width="3"/><use href="#sk-${s}-${p.t}"/></svg></span>`;
  return`<span class="pc ${p.c} ${p.st} ${s!='classic'?'sk-'+s:''}">${GL[p.t]}︎</span>`}
-function renderSkins(){$('skp').innerHTML=['w','b'].map(c=>`<div class="skrow"><b>${SIDE[c]}</b><div class="skopts">${Object.keys(SKINS).map(k=>`<button class="skopt ${SK[c]==k?'on':''} ${owns(k)?'':'locked'}" ${IRAR[k]?`data-r style="--rc:${RAR[IRAR[k]].c}"`:''} ${owns(k)?'':'disabled title="Можно получить в Сокровищнице"'} data-c="${c}" data-k="${k}" aria-pressed="${SK[c]==k}"><span class="skprev">${k=='classic'?`<span class="pc ${c}" style="font-size:40px">${GL.n}︎</span>`:k.startsWith('a-')?`<i class="artprev" style="background-image:url(art/knight_${k.slice(2)}.png)"></i>`:`<svg viewBox="0 0 100 100"><use href="#sk-${k}-n"/></svg>`}</span>${SKINS[k].n}</button>`).join('')}</div></div>`).join('')+'<p class="ref" style="margin:8px 0 0">Закрытые скины выпадают из сундука в Сокровищнице. Цветное кольцо под фигурой показывает сторону: зелёное — Свет, красное — Тьма.</p>'}
-$('skp').onclick=e=>{const b=e.target.closest('.skopt');if(!b)return;SK[b.dataset.c]=b.dataset.k;try{localStorage.setItem('chess-skins',JSON.stringify(SK))}catch(e){}renderSkins();if(phase=='game')render()};
+const SKROW={me:['Ваш скин','w','Только на ваших фигурах. Онлайн его видит и соперник.'],guest:['Второй игрок','b','Только в режиме «Вдвоём», для фигур Тьмы.']};
+function renderSkins(){$('skp').innerHTML=['me','guest'].map(c=>`<div class="skrow"><b>${SKROW[c][0]}<small style="display:block;font-weight:400;font-size:12px;opacity:.7;max-width:160px">${SKROW[c][2]}</small></b><div class="skopts">${Object.keys(SKINS).map(k=>`<button class="skopt ${SK[c]==k?'on':''} ${owns(k)?'':'locked'}" ${IRAR[k]?`data-r style="--rc:${RAR[IRAR[k]].c}"`:''} ${owns(k)?'':'disabled title="Можно получить в Сокровищнице"'} data-c="${c}" data-k="${k}" aria-pressed="${SK[c]==k}"><span class="skprev">${k=='classic'?`<span class="pc ${SKROW[c][1]}" style="font-size:40px">${GL.n}︎</span>`:k.startsWith('a-')?`<i class="artprev" style="background-image:url(art/knight_${k.slice(2)}.png)"></i>`:`<svg viewBox="0 0 100 100"><use href="#sk-${k}-n"/></svg>`}</span>${SKINS[k].n}</button>`).join('')}</div></div>`).join('')+'<p class="ref" style="margin:8px 0 0">Закрытые скины выпадают из сундука в Сокровищнице. Цветное кольцо под фигурой показывает сторону: зелёное — Свет, красное — Тьма. Против компьютера его фигуры всегда в классике.</p>'}
+$('skp').onclick=e=>{const b=e.target.closest('.skopt');if(!b)return;SK[b.dataset.c]=b.dataset.k;saveSK();renderSkins();if(phase=='game')render()};
 $('skbtn').onclick=()=>{const h=$('skp').classList.toggle('hide');$('skbtn').classList.toggle('on',!h);if(!h){renderSkins();$('trp').classList.add('hide');$('trbtn').classList.remove('on')}};
 /* ---------- treasury: coins from AI wins, chest with rarities ---------- */
 const RAR={rare:{n:'Редкий',c:'#4b69ff'},myth:{n:'Мифический',c:'#8847ff'},leg:{n:'Легендарный',c:'#d32ce6'},imm:{n:'Бессмертный',c:'#e4ae39'},arc:{n:'Аркана',c:'#ade55c'}};
@@ -976,7 +979,7 @@ let TR={coins:250,owned:[],opens:0,pity:0,day:''};
 try{const v=JSON.parse(localStorage.getItem('chess-treasury')||'null');if(v&&typeof v.coins=='number')TR={...TR,...v}}catch(e){}
 const saveTR=()=>{try{localStorage.setItem('chess-treasury',JSON.stringify(TR))}catch(e){}coinUI()};
 const owns=k=>k=='classic'||TR.owned.includes(k);
-for(const c of['w','b'])if(!owns(SK[c]))SK[c]='classic';
+for(const c of['me','guest'])if(!owns(SK[c]))SK[c]='classic';
 const coinI='<svg class="coin" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#e4ae39" stroke="#8a6014" stroke-width="1.5"/><circle cx="10" cy="10" r="5.5" fill="none" stroke="#fff3c0" stroke-width="1.4"/></svg>';
 function coinUI(){$('trbtn').innerHTML=`Сокровищница ${coinI}<b>${TR.coins}</b>`}
 function prev(k,sz=64){return k=='classic'?`<span class="pc w" style="font-size:${sz*.7}px">${GL.n}︎</span>`:k.startsWith('a-')?`<i class="artprev" style="background-image:url(art/knight_${k.slice(2)}.png);width:${sz}px;height:${sz}px;position:relative;display:block"></i>`:`<svg width="${sz}" height="${sz}" viewBox="0 0 100 100"><use href="#sk-${k}-n"/></svg>`}
@@ -1007,8 +1010,8 @@ function openChest(){if(spinning||TR.coins<CHEST)return;TR.coins-=CHEST;TR.opens
  const done=()=>{spinning=false;const isNew=!owns(win);if(isNew)TR.owned.push(win);else TR.coins+=DUP;saveTR();renderTreasury();
   $('strip').innerHTML=strip.map(card).join('');$('strip').style.transition='none';$('strip').style.transform=`translateX(${-off}px)`;
   $('drop').innerHTML=`<div class="drop" style="--rc:${RAR[r].c}"><div class="dprev">${prev(win,110)}</div><div><small style="color:${RAR[r].c}">${RAR[r].n}</small><h3>${SKINS[win].n}</h3><p>${isNew?'Новый скин в коллекции!':`Уже есть — возвращено ${DUP} монет`}</p>
-   <div class="dact"><button class="btn" data-w="w">Надеть за Свет</button><button class="btn" data-w="b">Надеть за Тьму</button></div></div></div>`;
-  $('drop').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{SK[b.dataset.w]=win;try{localStorage.setItem('chess-skins',JSON.stringify(SK))}catch(e){}if(phase=='game')render();toast(`«${SKINS[win].n}» надет за ${b.dataset.w=='w'?'Свет':'Тьму'}`)})};
+   <div class="dact"><button class="btn" data-w="me">Надеть себе</button><button class="btn" data-w="guest">Второму игроку</button></div></div></div>`;
+  $('drop').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{SK[b.dataset.w]=win;saveSK();if(phase=='game')render();toast(b.dataset.w=='me'?`«${SKINS[win].n}» теперь ваш скин`:`«${SKINS[win].n}» надет второму игроку`)})};
  if(RM.matches){done();return}
  requestAnimationFrame(()=>requestAnimationFrame(()=>{el.style.transition='transform 5.2s cubic-bezier(.08,.72,.12,1)';el.style.transform=`translateX(${-off}px)`}));
  setTimeout(done,5400)}
@@ -1048,10 +1051,12 @@ async function initOnline(){if(!onlineOn())return;try{sb=supabase.createClient(S
  const {data}=await sb.auth.getSession();user=data.session?.user||null;
  sb.auth.onAuthStateChange((ev,ses)=>{const u=ses?.user||null;if((u&&u.id)!==(user&&user.id)){user=u;loadProfile()}});
  await loadProfile()}catch(e){console.error(e)}}
+async function pushSkin(){if(!sb||!user)return;try{const {error}=await sb.rpc('set_skin',{k:SK.me});if(!error&&prof)prof.skin=SK.me}catch(e){}}
 async function claimGift(){try{const {data:g,error}=await sb.rpc('claim_gift');if(!error&&g>0){TR.coins+=g;saveTR();toast(`Подарок: +${g.toLocaleString('ru-RU')} монет в сокровищницу`)}}catch(e){console.warn(e)}}
 async function loadProfile(){if(!sb)return;if(!user){prof=null;activeG=null;if(phase=='lobby')renderLobby();return}
  const {data}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();prof=data;
  if(prof&&prof.gift>0)claimGift();
+ if(prof&&prof.skin!==SK.me)pushSkin();
  const {data:gs}=await sb.from('games').select('*').eq('status','active').or(`white.eq.${user.id},black.eq.${user.id}`).order('created_at',{ascending:false}).limit(1);
  activeG=gs&&gs[0]||null;if(phase=='lobby')renderLobby()}
 async function loadLB(){if(!sb)return;const {data}=await sb.from('profiles').select('id,nick,pts,wins,losses').order('pts',{ascending:false}).limit(20);lbRows=data||[];if(phase=='lobby')renderLobby()}
@@ -1107,12 +1112,13 @@ function stopWait(){clearInterval(waitT);waitT=null;waiting=null}
 async function cancelWait(){stopWait();await sb.rpc('cancel_wait');renderLobby()}
 
 async function enterOnline(g){stopWait();const col=g.white==user.id?'w':'b';
- const {data:ps}=await sb.from('profiles').select('id,nick,pts').in('id',[g.white,g.black]);const P={};(ps||[]).forEach(p=>P[p.id]=p);
- ON={gid:g.id,color:col,ver:-1,done:false,names:{w:P[g.white]?.nick,b:P[g.black]?.nick},pts:{w:P[g.white]?.pts,b:P[g.black]?.pts},startPts:prof?.pts};
+ const {data:ps}=await sb.from('profiles').select('id,nick,pts,skin').in('id',[g.white,g.black]);const P={};(ps||[]).forEach(p=>P[p.id]=p);
+ ON={gid:g.id,color:col,ver:-1,done:false,names:{w:P[g.white]?.nick,b:P[g.black]?.nick},skins:{w:P[g.white]?.skin,b:P[g.black]?.skin},ids:{w:g.white,b:g.black},tick:0,pts:{w:P[g.white]?.pts,b:P[g.black]?.pts},startPts:prof?.pts};
  vsAI=false;finishing=false;busy=false;H=[];activeG=null;lastSeen=Date.now();
  applyRemote(g,true);
  try{chan=sb.channel('g-'+g.id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'games',filter:'id=eq.'+g.id},p=>applyRemote(p.new)).subscribe()}catch(e){}
- clearInterval(pollT);pollT=setInterval(async()=>{if(!ON)return;const {data}=await sb.from('games').select('*').eq('id',ON.gid).single();if(data)applyRemote(data);else renderAll()},3500)}
+ clearInterval(pollT);pollT=setInterval(async()=>{if(!ON)return;const {data}=await sb.from('games').select('*').eq('id',ON.gid).single();if(data)applyRemote(data);else renderAll();if(ON&&++ON.tick%4==0)oppSkin()},3500)}
+async function oppSkin(){if(!ON||!ON.ids)return;const oc=ON.color=='w'?'b':'w';const {data}=await sb.from('profiles').select('skin').eq('id',ON.ids[oc]).maybeSingle();if(ON&&data&&data.skin!==ON.skins[oc]){ON.skins[oc]=data.skin;if(phase=='game')render()}}
 
 function applyRemote(g,first){if(!ON||g.id!=ON.gid)return;
  if((g.status=='finished'||g.status=='cancelled')&&!ON.done){ON.done=true;finishing=true;showResult(g);if(g.ver<=ON.ver){renderAll();return}}
