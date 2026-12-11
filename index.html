@@ -1048,8 +1048,10 @@ async function initOnline(){if(!onlineOn())return;try{sb=supabase.createClient(S
  const {data}=await sb.auth.getSession();user=data.session?.user||null;
  sb.auth.onAuthStateChange((ev,ses)=>{const u=ses?.user||null;if((u&&u.id)!==(user&&user.id)){user=u;loadProfile()}});
  await loadProfile()}catch(e){console.error(e)}}
+async function claimGift(){try{const {data:g,error}=await sb.rpc('claim_gift');if(!error&&g>0){TR.coins+=g;saveTR();toast(`Подарок: +${g.toLocaleString('ru-RU')} монет в сокровищницу`)}}catch(e){console.warn(e)}}
 async function loadProfile(){if(!sb)return;if(!user){prof=null;activeG=null;if(phase=='lobby')renderLobby();return}
  const {data}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();prof=data;
+ if(prof&&prof.gift>0)claimGift();
  const {data:gs}=await sb.from('games').select('*').eq('status','active').or(`white.eq.${user.id},black.eq.${user.id}`).order('created_at',{ascending:false}).limit(1);
  activeG=gs&&gs[0]||null;if(phase=='lobby')renderLobby()}
 async function loadLB(){if(!sb)return;const {data}=await sb.from('profiles').select('id,nick,pts,wins,losses').order('pts',{ascending:false}).limit(20);lbRows=data||[];if(phase=='lobby')renderLobby()}
