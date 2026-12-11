@@ -93,31 +93,31 @@ button:focus-visible{outline:3px solid var(--mana);outline-offset:2px}
 <div id="intro" role="dialog" aria-label="Заставка">
   <div class="sky" aria-hidden="true"></div>
   <svg class="towers" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <defs><linearGradient id="tw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2238"/><stop offset="1" stop-color="#0b0912"/></linearGradient>
-    <linearGradient id="bn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8e1f14"/><stop offset="1" stop-color="#3a0a08"/></linearGradient></defs>
-    <g opacity=".85"><path d="M40 900V160l60-60h180l50 70v730z" fill="url(#tw)"/><path d="M0 900V300l30-30 40 30v600z" fill="#120e1a"/>
-    <path d="M70 170h28v260l-14 26-14-26z" fill="url(#bn)"/><path d="M84 260l10 14-10 14-10-14z" fill="#e9a94a" opacity=".7"/>
+    <defs><linearGradient id="ig-tw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2238"/><stop offset="1" stop-color="#0b0912"/></linearGradient>
+    <linearGradient id="ig-bn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8e1f14"/><stop offset="1" stop-color="#3a0a08"/></linearGradient></defs>
+    <g opacity=".85"><path d="M40 900V160l60-60h180l50 70v730z" fill="url(#ig-tw)"/><path d="M0 900V300l30-30 40 30v600z" fill="#120e1a"/>
+    <path d="M70 170h28v260l-14 26-14-26z" fill="url(#ig-bn)"/><path d="M84 260l10 14-10 14-10-14z" fill="#e9a94a" opacity=".7"/>
     <path d="M300 900V420l30-40 30 40v480z" fill="#120e1a"/><path d="M318 330v120" stroke="#3a3048" stroke-width="5"/><path d="M318 330l-8 16h16z" fill="#3a3048"/>
-    <path d="M330 470h22v150l-11 18-11-18z" fill="url(#bn)"/></g>
-    <g opacity=".85" transform="translate(1600 0) scale(-1 1)"><path d="M40 900V160l60-60h180l50 70v730z" fill="url(#tw)"/><path d="M0 900V300l30-30 40 30v600z" fill="#120e1a"/>
-    <path d="M70 170h28v260l-14 26-14-26z" fill="url(#bn)"/><path d="M84 260l10 14-10 14-10-14z" fill="#e9a94a" opacity=".7"/>
+    <path d="M330 470h22v150l-11 18-11-18z" fill="url(#ig-bn)"/></g>
+    <g opacity=".85" transform="translate(1600 0) scale(-1 1)"><path d="M40 900V160l60-60h180l50 70v730z" fill="url(#ig-tw)"/><path d="M0 900V300l30-30 40 30v600z" fill="#120e1a"/>
+    <path d="M70 170h28v260l-14 26-14-26z" fill="url(#ig-bn)"/><path d="M84 260l10 14-10 14-10-14z" fill="#e9a94a" opacity=".7"/>
     <path d="M300 900V420l30-40 30 40v480z" fill="#120e1a"/><path d="M318 330v120" stroke="#3a3048" stroke-width="5"/><path d="M318 330l-8 16h16z" fill="#3a3048"/>
-    <path d="M330 470h22v150l-11 18-11-18z" fill="url(#bn)"/></g>
+    <path d="M330 470h22v150l-11 18-11-18z" fill="url(#ig-bn)"/></g>
     <circle cx="140" cy="210" r="6" fill="#b48cff" opacity=".6"/><circle cx="1460" cy="210" r="6" fill="#6ab0ff" opacity=".6"/>
   </svg>
   <nav class="inav">
-    <div class="ilogo"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a3a"/><stop offset="1" stop-color="#8e1f14"/></linearGradient></defs><path d="M32 3 58 14v20c0 14-11 23-26 27C17 57 6 48 6 34V14z" fill="url(#lg)" stroke="#ffd27a" stroke-width="2"/><path d="M20 44h24l-3-6H23zM24 36h16l-2-14 5-5-6 1-5-6-5 6-6-1 5 5z" fill="#2a0a06"/></svg>
+    <div class="ilogo"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="ig-lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a3a"/><stop offset="1" stop-color="#8e1f14"/></linearGradient></defs><path d="M32 3 58 14v20c0 14-11 23-26 27C17 57 6 48 6 34V14z" fill="url(#ig-lg)" stroke="#ffd27a" stroke-width="2"/><path d="M20 44h24l-3-6H23zM24 36h16l-2-14 5-5-6 1-5-6-5 6-6-1 5 5z" fill="#2a0a06"/></svg>
       <div>ШАХМАТЫ<small>ДРЕВНИХ</small></div></div>
     <div class="ilinks"><button data-go="about">Об игре</button><i>✦</i><button data-go="skins">Фигуры</button><i>✦</i><button data-go="ab">Способности</button><i>✦</i><button data-go="rank">Рейтинги</button></div>
   </nav>
   <svg class="icrest" viewBox="0 0 300 260" aria-hidden="true">
-    <defs><radialGradient id="cg" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#ffcf6a"/><stop offset=".45" stop-color="#e2561c"/><stop offset="1" stop-color="#5e140a"/></radialGradient>
-    <linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset="1" stop-color="#c98a2a"/></linearGradient></defs>
+    <defs><radialGradient id="ig-cg" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#ffcf6a"/><stop offset=".45" stop-color="#e2561c"/><stop offset="1" stop-color="#5e140a"/></radialGradient>
+    <linearGradient id="ig-gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset="1" stop-color="#c98a2a"/></linearGradient></defs>
     <g class="ring" fill="none" stroke="#ff8a2a" stroke-opacity=".55"><circle cx="150" cy="130" r="118" stroke-width="1.5" stroke-dasharray="2 10"/><circle cx="150" cy="130" r="104" stroke-width="1"/>
       <path d="M150 8l6 10-6 10-6-10zM150 232l6 10-6 10-6-10zM28 130l10-6 10 6-10 6zM252 130l10-6 10 6-10 6z" fill="#ffb54a" stroke="none"/></g>
-    <g class="core"><path d="M150 52 205 74v48c0 34-25 54-55 64-30-10-55-30-55-64V74z" fill="url(#cg)" stroke="#ffd27a" stroke-width="3"/>
+    <g class="core"><path d="M150 52 205 74v48c0 34-25 54-55 64-30-10-55-30-55-64V74z" fill="url(#ig-cg)" stroke="#ffd27a" stroke-width="3"/>
       <path d="M125 156h50l-5-10h-40zM132 140h36l-4-30 11-11-13 2-12-14-12 14-13-2 11 11z" fill="#2a0a06" opacity=".9"/></g>
-    <path d="M124 48l8-22 10 14 8-20 8 20 10-14 8 22z" fill="url(#gd)" stroke="#7a4a10"/>
+    <path d="M124 48l8-22 10 14 8-20 8 20 10-14 8 22z" fill="url(#ig-gd)" stroke="#7a4a10"/>
   </svg>
   <div class="ititle">
     <h1 aria-label="Шахматы"><span style="animation-delay:0.60s">Ш</span><span style="animation-delay:0.70s">А</span><span style="animation-delay:0.80s">Х</span><span style="animation-delay:0.90s">М</span><span style="animation-delay:1.00s">А</span><span style="animation-delay:1.10s">Т</span><span style="animation-delay:1.20s">Ы</span></h1>
