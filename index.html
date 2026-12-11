@@ -65,13 +65,13 @@ button:focus-visible{outline:3px solid var(--mana);outline-offset:2px}
  linear-gradient(#0000,#0000),repeating-conic-gradient(#2a2433 0 25%,#0c0a12 0 50%) 0 0/110px 110px;transform:perspective(600px) rotateX(64deg);transform-origin:50% 100%;-webkit-mask:linear-gradient(transparent,#000 30%);mask:linear-gradient(transparent,#000 30%);animation:fadein 1.6s ease both}
 .gloss{position:absolute;left:0;right:0;bottom:0;height:60%;z-index:1;background:radial-gradient(ellipse 34% 30% at 50% 45%,#ffb54a33,transparent 70%),radial-gradient(ellipse 22% 26% at 24% 45%,#9b5cff2e,transparent 70%),radial-gradient(ellipse 22% 26% at 76% 45%,#4aa0ff2e,transparent 70%),radial-gradient(ellipse 14% 20% at 88% 45%,#5ad05a22,transparent 70%);pointer-events:none}
 .pieces{position:absolute;left:50%;bottom:24%;transform:translateX(-50%);z-index:2;display:flex;align-items:flex-end;justify-content:center;width:min(1150px,100vw)}
-.pc{flex:none;width:var(--w);aspect-ratio:1;margin:0 -2.2%;background:var(--img) no-repeat 50% 49.7%/266.667%;filter:drop-shadow(0 0 18px var(--g)) drop-shadow(0 0 40px var(--g));-webkit-box-reflect:below -6% linear-gradient(transparent 55%,#ffffff2a);opacity:0;animation:rise 1.3s cubic-bezier(.2,.9,.25,1) var(--d) both}
-.pc>i{display:block;width:100%;height:100%;animation:bob 4.5s ease-in-out calc(var(--d) + 1.3s) infinite}
+.ipc{flex:none;width:var(--w);aspect-ratio:1;margin:0 -2.2%;background:var(--img) no-repeat 50% 49.7%/266.667%;filter:drop-shadow(0 0 18px var(--g)) drop-shadow(0 0 40px var(--g));-webkit-box-reflect:below -6% linear-gradient(transparent 55%,#ffffff2a);opacity:0;animation:rise 1.3s cubic-bezier(.2,.9,.25,1) var(--d) both}
+.ipc>i{display:block;width:100%;height:100%;animation:bob 4.5s ease-in-out calc(var(--d) + 1.3s) infinite}
 @keyframes rise{from{opacity:0;transform:translateY(120px) scale(.85)}to{opacity:1;transform:none}}
-.pc.q{z-index:2}
-.pc.q::before{content:"";position:absolute;left:20%;right:20%;top:27%;height:7%;border:2px solid #ffd36a;border-radius:50%;box-shadow:0 0 18px #ffb33a,inset 0 0 12px #ffb33a;animation:halo 3s ease-in-out infinite}
+.ipc.q{z-index:2}
+.ipc.q::before{content:"";position:absolute;left:20%;right:20%;top:27%;height:7%;border:2px solid #ffd36a;border-radius:50%;box-shadow:0 0 18px #ffb33a,inset 0 0 12px #ffb33a;animation:halo 3s ease-in-out infinite}
 @keyframes halo{50%{transform:translateY(-6px);opacity:.75}}
-.pc{position:relative}
+.ipc{position:relative}
 .ego{position:absolute;left:0;right:0;bottom:clamp(48px,9vh,90px);z-index:4;text-align:center}
 .enter{position:relative;min-width:min(480px,82vw);height:clamp(66px,9vh,88px);border:0;cursor:pointer;background:none;font:400 clamp(26px,3.6vw,44px) Forum,Georgia,serif;letter-spacing:.08em;color:#ffe8b8;text-shadow:0 2px 0 #4a0f08,0 0 14px #ff8a3a;opacity:0;animation:fadeup .8s ease 2.3s both;filter:drop-shadow(0 0 16px #ff6a1acc) drop-shadow(0 0 40px #ff4a0a66)}
 .enter::before,.enter::after{content:"";position:absolute;inset:0;clip-path:polygon(7% 0,93% 0,100% 50%,93% 100%,7% 100%,0 50%);z-index:-1}
@@ -87,7 +87,7 @@ button:focus-visible{outline:3px solid var(--mana);outline-offset:2px}
 .iabout{position:absolute;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,90vw);background:#120d1ae8;border:1px solid #d9a54a88;border-radius:14px;padding:22px 26px;font:16px/1.5 "PT Sans",sans-serif;color:#e8dcc4;box-shadow:0 20px 80px #000}
 .iabout h2{font:400 30px Forum,serif;color:#ffd27a;margin:0 0 8px}.iabout button{margin-top:10px;background:#d9a54a;border:0;border-radius:8px;padding:10px 18px;font:700 15px "PT Sans";cursor:pointer}
 @keyframes bob{50%{transform:translateY(-10px)}}
-@media(max-width:760px){.inav{display:none}.pieces{bottom:33%;transform:translateX(-50%) scale(1.3);transform-origin:50% 100%}.pc{margin:0 -4%}.ititle{top:clamp(150px,22vh,200px)}.icrest{width:52vw;top:24px}.ititle .sub{letter-spacing:.18em;gap:10px}.ititle .sub::before,.ititle .sub::after{width:24px}}
+@media(max-width:760px){.inav{display:none}.pieces{bottom:33%;transform:translateX(-50%) scale(1.3);transform-origin:50% 100%}.ipc{margin:0 -4%}.ititle{top:clamp(150px,22vh,200px)}.icrest{width:52vw;top:24px}.ititle .sub{letter-spacing:.18em;gap:10px}.ititle .sub::before,.ititle .sub::after{width:24px}}
 @media (prefers-reduced-motion:reduce){#intro *,#intro *::before{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}
 </style>
 <div id="intro" role="dialog" aria-label="Заставка">
@@ -125,12 +125,12 @@ button:focus-visible{outline:3px solid var(--mana);outline-offset:2px}
   </div>
   <div class="floor" aria-hidden="true"></div><div class="gloss" aria-hidden="true"></div>
   <div class="pieces" aria-hidden="true">
-    <div class="pc" style="--img:url(art/pawn_void.png);--g:#8a4dff;--w:min(15vw,190px);--d:.9s"><i></i></div>
-    <div class="pc" style="--img:url(art/knight_void.png);--g:#7a3dff;--w:min(21vw,260px);--d:1.05s"><i></i></div>
-    <div class="pc q" style="--img:url(art/queen_radiant.png);--g:#ffb33a;--w:min(29vw,350px);--d:.75s"><i></i></div>
-    <div class="pc" style="--img:url(art/rook_fire.png);--g:#ff4a1a;--w:min(21vw,260px);--d:1.05s"><i></i></div>
-    <div class="pc" style="--img:url(art/bishop_ice.png);--g:#3a9bff;--w:min(18vw,220px);--d:1.2s"><i></i></div>
-    <div class="pc" style="--img:url(art/pawn_nature.png);--g:#4ad04a;--w:min(15vw,180px);--d:1.35s"><i></i></div>
+    <div class="ipc" style="--img:url(art/pawn_void.png);--g:#8a4dff;--w:min(15vw,190px);--d:.9s"><i></i></div>
+    <div class="ipc" style="--img:url(art/knight_void.png);--g:#7a3dff;--w:min(21vw,260px);--d:1.05s"><i></i></div>
+    <div class="ipc q" style="--img:url(art/queen_radiant.png);--g:#ffb33a;--w:min(29vw,350px);--d:.75s"><i></i></div>
+    <div class="ipc" style="--img:url(art/rook_fire.png);--g:#ff4a1a;--w:min(21vw,260px);--d:1.05s"><i></i></div>
+    <div class="ipc" style="--img:url(art/bishop_ice.png);--g:#3a9bff;--w:min(18vw,220px);--d:1.2s"><i></i></div>
+    <div class="ipc" style="--img:url(art/pawn_nature.png);--g:#4ad04a;--w:min(15vw,180px);--d:1.35s"><i></i></div>
   </div>
   <canvas id="embers" aria-hidden="true"></canvas>
   <div class="ego"><button class="enter" id="enter">ВОЙТИ В ИГРУ<b>▶</b></button><br><button class="reg" data-go="rank">СОЗДАТЬ АККАУНТ</button></div>
